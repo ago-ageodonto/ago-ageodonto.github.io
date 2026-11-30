@@ -94,8 +94,8 @@ iframe{flex:1;width:100%;border:0;background:var(--pg)}
 var frame=document.getElementById("view"),body=document.body;
 // cache-bust: cada carregamento do hub gera uma versão nova, forçando o iframe
 // a pegar a versão mais recente das páginas (resolve o cache de 10 min do navegador).
-var CB="v="+Date.now();
-function withCB(u){return u+(u.indexOf("?")>=0?"&":"?")+CB;}
+function CB(){return "v="+Date.now();}
+function withCB(u){return u+(u.indexOf("?")>=0?"&":"?")+CB();}
 function activate(btn){
   document.querySelectorAll(".nav").forEach(function(b){b.classList.toggle("on",b===btn)});
   frame.src=withCB(btn.dataset.v);
