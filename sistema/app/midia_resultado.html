@@ -79,6 +79,28 @@ table.ac b{color:var(--goldsoft)}
 .fmtbar{display:inline-flex;height:9px;border-radius:5px;overflow:hidden;width:92px;vertical-align:middle;margin-right:7px;background:var(--line)}
 .fmtbar i{display:block;height:100%}
 .fmv{background:var(--gold)} .fme{background:#51607e} .fmc{background:var(--gold2)}
+.possec{padding:16px 16px 15px}
+.posh h4{margin:0 0 3px;font-size:14.5px;font-family:Spectral,Georgia,serif;color:var(--fg);font-weight:700}
+.posmes{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-left:7px;vertical-align:1px}
+.possub{font-size:12px;color:var(--mut);margin:0 0 13px;max-width:74ch}
+.posbarbig{display:flex;height:24px;border-radius:7px;overflow:hidden;background:var(--line);margin:0 0 15px}
+.posbarbig i{display:block;height:100%}
+.posf{background:#e3bd6b} .poss{background:#d87baf} .posr{background:#5ac8e0} .poso{background:#51607e}
+.poschips{display:flex;flex-wrap:wrap;gap:13px 24px}
+.poschip{display:flex;align-items:center;gap:9px}
+.posdot{width:12px;height:12px;border-radius:3px;flex:none}
+.poscv{font-size:17px;font-weight:700;font-family:Spectral,Georgia,serif;color:var(--fg);line-height:1.05}
+.poscl{font-size:11px;color:var(--mut);margin-top:1px}
+.posvs{margin-top:13px;font-size:11.5px;color:var(--mut2)}
+.posvs b{color:var(--mut)}
+.poscontas{margin-top:15px;border-top:1px dashed var(--line2);padding-top:12px}
+.poscth{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut2);font-weight:600;margin-bottom:10px}
+.poscrow{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.poscn{font-size:12px;color:var(--fg);font-weight:600;width:58px;flex:none}
+.posbar{display:inline-flex;height:11px;border-radius:5px;overflow:hidden;flex:1;min-width:70px;background:var(--line)}
+.posbar i{display:block;height:100%}
+.posct{font-size:11.5px;color:var(--mut);min-width:62px;text-align:right;flex:none;white-space:nowrap}
+.poscpct{font-size:10.5px;color:var(--mut2);margin:0 0 11px 66px}
 .foot{margin-top:26px;color:var(--mut2);font-size:11.5px;border-top:1px solid var(--line);padding-top:14px;line-height:1.6}
 .foot b{color:var(--mut)}
 .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:11.5px;color:var(--mut)}
@@ -362,6 +384,37 @@ function renderCanal(p){
   </div>`;
 }
 
+function posbar(o){
+  return `<span class="posbar"><i class="posf" style="width:${o.pf}%"></i><i class="poss" style="width:${o.ps}%"></i><i class="posr" style="width:${o.pr}%"></i><i class="poso" style="width:${o.po}%"></i></span>`;
+}
+function renderPosic(p){
+  if(typeof POSIC==='undefined'||!POSIC[p.nome]) return '';
+  const o=POSIC[p.nome], R=POSIC._rede||{pf:0,ps:0,pr:0};
+  const chip=(lb,cls,pct,val)=>`<div class="poschip"><span class="posdot ${cls}"></span><div><div class="poscv">${pct}%</div><div class="poscl">${lb} · ${brl(Math.round(val))}</div></div></div>`;
+  let contas='';
+  if(o.contas&&o.contas.length>1){
+    contas=`<div class="poscontas"><div class="poscth">Por conta Meta</div>${o.contas.map(c=>`
+      <div class="poscrow"><span class="poscn">${c.n}</span>${posbar(c)}<span class="posct">${brl(Math.round(c.t))}</span></div>
+      <div class="poscpct">${c.pf}% feed · ${c.ps}% stories · ${c.pr}% reels${c.po?' · '+c.po+'% outros':''}</div>`).join('')}</div>`;
+  }
+  const dps=o.ps-R.ps;
+  const vsnote = dps>=8 ? ` <b style="color:var(--warn)">+${Math.round(dps)}pp em Stories vs rede</b> — praça puxa mais vídeo vertical efêmero` :
+                 o.pf-R.pf>=8 ? ` <b style="color:var(--gold)">+${Math.round(o.pf-R.pf)}pp em Feed vs rede</b> — praça concentra no Feed` : '';
+  return `<div class="tsec possec">
+    <div class="posh"><h4>Posicionamento — onde a verba entregou<span class="posmes">Nov/26</span></h4>
+      <div class="possub">Divisão do gasto Meta da praça por <b>formato de entrega</b> (Feed · Stories · Reels). É a base pra, com o <b>ID do anúncio no CRM</b>, dizer em qual formato cada lead foi impactado. Total medido: <b>${brl(Math.round(o.t))}</b>.</div></div>
+    <div class="posbarbig"><i class="posf" style="width:${o.pf}%"></i><i class="poss" style="width:${o.ps}%"></i><i class="posr" style="width:${o.pr}%"></i><i class="poso" style="width:${o.po}%"></i></div>
+    <div class="poschips">
+      ${chip('Feed','posf',o.pf,o.f)}
+      ${chip('Stories','poss',o.ps,o.s)}
+      ${chip('Reels','posr',o.pr,o.r)}
+      ${chip('Outros','poso',o.po,o.o)}
+    </div>
+    <div class="posvs">Praça <b>${o.pf}/${o.ps}/${o.pr}</b> · rede <b>${R.pf}/${R.ps}/${R.pr}</b> (Feed/Stories/Reels).${vsnote}</div>
+    ${contas}
+  </div>`;
+}
+
 function openP(i){
   const p=PRACAS[i];
   const rows=p.on?ROWS_ON:ROWS;
@@ -389,6 +442,8 @@ function openP(i){
    </table></div></div>
 
    ${renderCanal(p)}
+
+   ${renderPosic(p)}
 
    ${p.contas.length>1?`<div class="acct"><h4>Detalhe por conta — nº anúncios (Set→Out) e formato medido (Out)</h4>
      <div class="tscroll"><table class="ac">
@@ -440,7 +495,8 @@ home();
              'const CANAL='+JSON.stringify(d.CANAL)+';\n'+
              'const CANALNOTE='+JSON.stringify(d.CANALNOTE)+';\n'+
              'const CONJDET='+JSON.stringify(d.CONJDET)+';\n'+
-             'const CONJDET2='+JSON.stringify(d.CONJDET2)+';\n';
+             'const CONJDET2='+JSON.stringify(d.CONJDET2)+';\n'+
+             'const POSIC='+JSON.stringify(d.POSIC||{})+';\n';
       var code=document.getElementById('mr-code').textContent;
       var s=document.createElement('script');
       s.textContent=js+code;
