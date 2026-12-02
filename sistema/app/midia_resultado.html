@@ -147,6 +147,22 @@ table.cd2 .fe2{color:var(--mut);background:rgba(96,110,170,.12)}
 table.cd2 tr.cdg td.z{color:var(--bad)}
 table.cd2 .cdmeta{margin-top:3px;font-size:10.5px;color:var(--mut);font-weight:400;white-space:normal;line-height:1.4}
 table.cd2 .cdmeta .sep{color:var(--mut2);margin:0 5px}
+/* posicionamento por anúncio (drill CRM × formato) */
+.possec2{padding:16px 16px 15px;margin-top:20px}
+.paexp{margin-top:4px;background:var(--card2);border:1px solid var(--line2);color:var(--goldsoft);font-size:12px;font-weight:600;padding:7px 13px;border-radius:9px;cursor:pointer;letter-spacing:.02em}
+.paexp:hover{border-color:var(--gold2)}
+table.pa{border-collapse:collapse;width:100%;min-width:620px;font-size:12px}
+table.pa thead th{background:var(--card2);font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut2);font-weight:600;padding:7px 11px;text-align:right;white-space:nowrap}
+table.pa th.l,table.pa td.l{text-align:left}
+table.pa td{padding:6px 11px;border-bottom:1px solid rgba(39,60,96,.6);text-align:right;white-space:nowrap;color:var(--mut);font-variant-numeric:tabular-nums;vertical-align:middle}
+table.pa td.panm{color:var(--fg);font-weight:500;white-space:normal;max-width:260px;line-height:1.3;text-align:left}
+table.pa tbody tr:hover td{background:rgba(96,110,170,.07)}
+table.pa td.agc{color:var(--fg)}
+table.pa td.agc b{color:var(--good);font-weight:700}
+.pabc{text-align:left!important;white-space:nowrap}
+.pabar{display:inline-flex;height:10px;width:86px;border-radius:5px;overflow:hidden;background:var(--line);vertical-align:middle;margin-right:7px;flex:none}
+.pabar i{display:block;height:100%}
+.palab{font-size:10px;color:var(--mut2);font-variant-numeric:tabular-nums}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600;700&display=swap">
@@ -415,6 +431,35 @@ function renderPosic(p){
   </div>`;
 }
 
+function pabar(a){
+  return `<span class="pabar"><i class="posf" style="width:${a.pf}%"></i><i class="poss" style="width:${a.ps}%"></i><i class="posr" style="width:${a.pr}%"></i><i class="poso" style="width:${a.po}%"></i></span>`;
+}
+function togglePa(b){
+  const t=b.nextElementSibling;
+  if(t&&t.classList.contains('patab')){ t.hidden=!t.hidden; b.innerHTML=b.innerHTML.replace(t.hidden?'▾':'▸', t.hidden?'▸':'▾'); }
+}
+function renderPosicAd(p){
+  if(typeof POSIC_AD==='undefined'||!POSIC_AD[p.nome]) return '';
+  const o=POSIC_AD[p.nome], dash='<span class="nd">—</span>';
+  const rows=o.ads.map(a=>`<tr>
+    <td class="panm">${esc(a.t)}</td>
+    <td class="pabc">${pabar(a)}<span class="palab">${Math.round(a.pf)}/${Math.round(a.ps)}/${Math.round(a.pr)}</span></td>
+    <td>R$ ${intf(a.sp)}</td>
+    <td>${intf(a.l)}</td>
+    <td class="agc">${a.a?('<b>'+a.a+'</b>'):'0'}</td>
+    <td>${a.c||0}</td>
+  </tr>`).join('');
+  return `<div class="tsec possec2">
+    <div class="posh"><h4>Por anúncio — formato × desfecho no CRM<span class="posmes">Nov/26</span></h4>
+      <div class="possub">Cada anúncio da praça com o <b>gasto Meta dividido por formato</b> (Feed/Stories/Reels) cruzado com o <b>funil real no CRM pelo ID do anúncio</b> — leads → agendaram → compareceram (DigiOdonto). <b>${o.nm} de ${o.ncrm}</b> anúncios com lead no CRM casaram no Meta (gasto medido <b>${brl(o.tot)}</b>); os demais rodaram em contas sem rastreio anúncio→CRM. A barra mostra onde a verba daquele anúncio entregou — comparecimento ainda <b>parcial</b> (agend. do fim do mês = consultas no futuro).</div></div>
+    <div class="posbarbig" style="margin-bottom:11px"><i class="posf" style="width:${o.pct.feed}%"></i><i class="poss" style="width:${o.pct.stories}%"></i><i class="posr" style="width:${o.pct.reels}%"></i><i class="poso" style="width:${o.pct.outros}%"></i></div>
+    <button class="paexp" onclick="togglePa(this)">Ver os ${o.ads.length} anúncios rastreados ▸</button>
+    <div class="patab" hidden style="margin-top:11px"><div class="tscroll"><table class="pa"><thead><tr>
+      <th class="l">Anúncio</th><th class="l">Formato · Feed/Stories/Reels</th><th>Gasto</th><th>Leads</th><th>Agend</th><th>Compar</th>
+    </tr></thead><tbody>${rows}</tbody></table></div></div>
+  </div>`;
+}
+
 function openP(i){
   const p=PRACAS[i];
   const rows=p.on?ROWS_ON:ROWS;
@@ -444,6 +489,8 @@ function openP(i){
    ${renderCanal(p)}
 
    ${renderPosic(p)}
+
+   ${renderPosicAd(p)}
 
    ${p.contas.length>1?`<div class="acct"><h4>Detalhe por conta — nº anúncios (Set→Out) e formato medido (Out)</h4>
      <div class="tscroll"><table class="ac">
@@ -496,7 +543,8 @@ home();
              'const CANALNOTE='+JSON.stringify(d.CANALNOTE)+';\n'+
              'const CONJDET='+JSON.stringify(d.CONJDET)+';\n'+
              'const CONJDET2='+JSON.stringify(d.CONJDET2)+';\n'+
-             'const POSIC='+JSON.stringify(d.POSIC||{})+';\n';
+             'const POSIC='+JSON.stringify(d.POSIC||{})+';\n'+
+             'const POSIC_AD='+JSON.stringify(d.POSIC_AD||{})+';\n';
       var code=document.getElementById('mr-code').textContent;
       var s=document.createElement('script');
       s.textContent=js+code;
