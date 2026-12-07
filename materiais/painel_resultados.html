@@ -148,22 +148,25 @@
    <div id="inadEnds" style="font-size:12.5px;color:var(--ink-2);margin:0 0 12px;line-height:1.7;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:11px 14px"></div>
    <div class="inadtog" style="display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap"><span style="font-size:11px;color:var(--ink-3);align-self:center;margin-right:4px">ordenar:</span><button class="itg on" data-k="pct0" style="font:600 12px var(--sans,sans-serif);padding:6px 11px;border-radius:7px;border:1px solid var(--ln);background:var(--ou);color:#1a1206;cursor:pointer">% nunca pagou</button><button class="itg" data-k="nDef" style="font:600 12px var(--sans,sans-serif);padding:6px 11px;border-radius:7px;border:1px solid var(--ln);background:transparent;color:var(--ink-2);cursor:pointer">nº inadimplentes</button><button class="itg" data-k="media" style="font:600 12px var(--sans,sans-serif);padding:6px 11px;border-radius:7px;border:1px solid var(--ln);background:transparent;color:var(--ink-2);cursor:pointer">média paga</button></div>
    <div class="tblwrap"><table id="inadTbl"><thead><tr><th style="text-align:left">Praça</th><th>Inadimplentes</th><th>Nunca pagou 1 boleto</th><th>Média paga</th><th style="text-align:left">Distribuição (0 · 1–4 · 5+)</th></tr></thead><tbody></tbody></table></div>
-   <p class="note" style="margin-top:14px"><b>Como ler.</b> "Inadimplentes" = pacientes com ao menos 1 boleto vencido (inclui quem está só atrasado). "Nunca pagou 1 boleto" = dos inadimplentes, quantos têm <b>plano = em aberto</b> (não pagaram nenhuma parcela). Barra: <span style="color:#E0796B">vermelho</span> = parou na parcela 0 · <span style="color:#E9A24E">âmbar</span> = 1 a 4 · <span style="color:#5CC98A">verde</span> = 5+. <b>São Joaquim e Teutônia</b> ficaram de fora (o relatório de boletos não abre pra essas 2 no sistema). A leitura de <b>entrada</b> (quem parou pagou entrada em dinheiro/cartão?) está no material do <b>Cartão de Crédito · Viamão</b> — não roda na rede toda por volume (milhares de consultas). O <b>pulo do gato</b>: score baixo → cartão (risco da operadora), não boleto (risco nosso).</p>
+   <p class="note" id="inadNote" style="margin-top:14px"><b>Como ler.</b> "Inadimplentes" = pacientes com ao menos 1 boleto vencido (inclui quem está só atrasado). "Nunca pagou 1 boleto" = dos inadimplentes, quantos têm <b>plano = em aberto</b> (não pagaram nenhuma parcela). Barra: <span style="color:#E0796B">vermelho</span> = parou na parcela 0 · <span style="color:#E9A24E">âmbar</span> = 1 a 4 · <span style="color:#5CC98A">verde</span> = 5+. <b>São Joaquim e Teutônia</b> ficaram de fora (o relatório de boletos não abre pra essas 2 no sistema). A leitura de <b>entrada</b> (quem parou pagou entrada em dinheiro/cartão?) está no material do <b>Cartão de Crédito · Viamão</b> — não roda na rede toda por volume (milhares de consultas). O <b>pulo do gato</b>: score baixo → cartão (risco da operadora), não boleto (risco nosso).</p>
  </section>
 <script>window.AGO_AUTH={audience:"team",title:"Painel de Resultados",sub:"Acesso restrito aos sócios. Digite a Senha Sócio."};</script>
 <script src="../sistema/app/sbauth.js"></script>
 <script type="ago/deferred">
  window.INAD=window.__AGO.INAD;
  window.__inadSort="pct0";
+ var _inadNoteAGO=null;
  window.inadDraw=function(){
    var rows=window.INAD.map(function(r){return {nome:r[0],nDef:r[1],pct0:r[2],media:r[3],p0:r[4],p1:r[5],p2:r[6],p3:r[7],p4:r[8],p59:r[9],p10:r[10]};});
+   var isOU=!!(window.__AGO.INAD_OU&&window.INAD===window.__AGO.INAD_OU);
+   (function(){var n=document.getElementById('inadNote');if(!n)return;if(_inadNoteAGO===null)_inadNoteAGO=n.innerHTML;if(isOU){n.innerHTML='<b>Como ler.</b> "Inadimplentes" = pacientes com ao menos 1 boleto vencido (inclui quem está só atrasado). "Nunca pagou 1 boleto" = dos inadimplentes, quantos têm <b>plano = em aberto</b> (não pagaram nenhuma parcela). Barra: <span style="color:#E0796B">vermelho</span> = parou na parcela 0 · <span style="color:#E9A24E">âmbar</span> = 1 a 4 · <span style="color:#5CC98A">verde</span> = 5+. Mesma regra e mesmo endpoint do grupo (Giga · relatório de boletos em aberto), rodado na <b>conta master da rede Oral Unic</b> — '+rows.length+' praças fora do grupo com boleto na base. Praças sem boleto em aberto ou com o relatório bloqueado ficam de fora.';}else{n.innerHTML=_inadNoteAGO;}})();
    var T={nDef:0,p0:0,p14:0,p5:0,sw:0};
    rows.forEach(function(r){T.nDef+=r.nDef;T.p0+=r.p0;T.p14+=(r.p1+r.p2+r.p3+r.p4);T.p5+=(r.p59+r.p10);T.sw+=r.media*r.nDef;});
    var gp0=Math.round(T.p0/T.nDef*100),gmed=Math.round(T.sw/T.nDef*100)/100;
    var brl=function(n){return n.toLocaleString('pt-BR');};
    var K=document.getElementById('inadKpis');
    function card(l,v,s,hl){return '<div style="background:var(--pn);border:1px solid '+(hl?'#E0796B':'var(--ln)')+';border-radius:12px;padding:14px 15px"><div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3)">'+l+'</div><div style="font-family:Spectral,serif;font-size:25px;font-weight:800;margin-top:7px;line-height:1;color:'+(hl?'#E0796B':'var(--ou)')+'">'+v+'</div><div style="font-size:12px;color:var(--ink-2);margin-top:6px">'+s+'</div></div>';}
-   K.innerHTML=card('Inadimplentes na rede',brl(T.nDef),'pacientes com ≥1 boleto vencido · 34 praças',false)+card('Nunca pagaram 1 boleto',gp0+'%',brl(T.p0)+' pacientes · levaram o tratamento e não pagaram nada',true)+card('Média paga antes de parar',(''+gmed).replace('.',',')+'','boletos · o furo é no início do contrato',false)+card('Pararam após 5+ boletos',Math.round(T.p5/T.nDef*100)+'%','os "de boa fé" que pagaram e depois travaram',false);
+   K.innerHTML=card('Inadimplentes na rede',brl(T.nDef),'pacientes com ≥1 boleto vencido · '+rows.length+' praças',false)+card('Nunca pagaram 1 boleto',gp0+'%',brl(T.p0)+' pacientes · levaram o tratamento e não pagaram nada',true)+card('Média paga antes de parar',(''+gmed).replace('.',',')+'','boletos · o furo é no início do contrato',false)+card('Pararam após 5+ boletos',Math.round(T.p5/T.nDef*100)+'%','os "de boa fé" que pagaram e depois travaram',false);
    var seg=function(w,c,lab){return '<div style="width:'+w+'%;background:'+c+'" title="'+lab+'"></div>';};
    var b0=Math.round(T.p0/T.nDef*100),b14=Math.round(T.p14/T.nDef*100),b5=100-b0-b14;
    document.getElementById('inadGroupBar').innerHTML='<div style="display:flex;height:30px;border-radius:8px;overflow:hidden">'+seg(b0,'#E0796B','parou na 0')+seg(b14,'#E9A24E','1 a 4')+seg(b5,'#5CC98A','5+')+'</div><div style="display:flex;justify-content:space-between;margin-top:9px;font-size:12px;color:var(--ink-2)"><span><b style="color:#E0796B">'+b0+'%</b> nunca pagaram (parcela 0)</span><span><b style="color:#E9A24E">'+b14+'%</b> pararam entre a 1ª e a 4ª</span><span><b style="color:#5CC98A">'+b5+'%</b> passaram de 5</span></div>';
@@ -820,7 +823,7 @@ document.getElementById("cA").value=unis[0];document.getElementById("cB").value=
 /* ==== Seletor de GRUPO (Ageodonto × Oral Unic) ==== */
 (function(){
   var TABS=["rede","rank","clu","uni","cmp","mix","cap","cal","blk","capp","geo","inad","canc","score"];
-  var OU_TABS=["rede","rank","clu","uni","cmp"].concat((window.__AGO&&window.__AGO.MIXTR_OU)?["mix"]:[]); // abas já populadas p/ a rede Oral Unic
+  var OU_TABS=["rede","rank","clu","uni","cmp"].concat((window.__AGO&&window.__AGO.MIXTR_OU)?["mix"]:[]).concat((window.__AGO&&window.__AGO.INAD_OU)?["inad"]:[]); // abas já populadas p/ a rede Oral Unic
   var ac=document.getElementById("agoCount");if(ac)ac.textContent=unis.length+" praças do grupo";
   function ouReady(){return !!(window.__AGO&&window.__AGO.D_OU&&window.__AGO.D_OU.length);}
   // rótulo do botão Oral Unic
@@ -846,6 +849,7 @@ document.getElementById("cA").value=unis[0];document.getElementById("cB").value=
     rede("ano-"+LAST);rank("ano-"+LAST);unidade(unis[0]);uniTrend();
     document.getElementById("cA").value=unis[0];document.getElementById("cB").value=(unis[1]||"—");cmp();
     if(window.__setMixScope)window.__setMixScope(scope);
+    window.INAD=(scope==="ou"&&window.__AGO.INAD_OU)?window.__AGO.INAD_OU:window.__AGO.INAD;window.__inadSort="pct0";
   }
   function activeTab(allowed){
     var on=document.querySelector("#tabs button.on");
@@ -875,7 +879,7 @@ document.getElementById("cA").value=unis[0];document.getElementById("cB").value=
     document.querySelectorAll("#tabs button").forEach(function(b){b.hidden=(OU_TABS.indexOf(b.dataset.t)<0);});
     var at=activeTab(OU_TABS);
     TABS.forEach(function(t){var s=document.getElementById("t-"+t);if(s)s.hidden=(t!==at);});
-    if(at==="clu")clusterView();if(at==="uni")uniTrend();if(at==="cmp")cmp();
+    if(at==="clu")clusterView();if(at==="uni")uniTrend();if(at==="cmp")cmp();if(at==="mix"&&window.mixDraw)mixDraw();if(at==="inad"&&window.inadDraw)inadDraw();
   }
   document.querySelectorAll("#grp button").forEach(function(b){b.onclick=function(){
     document.querySelectorAll("#grp button").forEach(function(x){x.classList.remove("gon");});b.classList.add("gon");
@@ -1489,10 +1493,10 @@ function mixPacDraw(){
     var code=""; blocks.forEach(function(b){code+=b.textContent+"\n;\n";});
     var s=document.createElement("script"); s.textContent=code; document.body.appendChild(s);
   }
-  fetch(SB+"/rest/v1/painel_blob?id=in.(main,ou,ou_mix)&select=id,data",{headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"}})
+  fetch(SB+"/rest/v1/painel_blob?id=in.(main,ou,ou_mix,ou_inad)&select=id,data",{headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"}})
    .then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t||r.status)});return r.json();})
    .then(function(rows){
-     var m=null,ou=null,om=null; (rows||[]).forEach(function(r){if(r.id==="main")m=r.data; if(r.id==="ou")ou=r.data; if(r.id==="ou_mix")om=r.data;});
+     var m=null,ou=null,om=null,oi=null; (rows||[]).forEach(function(r){if(r.id==="main")m=r.data; if(r.id==="ou")ou=r.data; if(r.id==="ou_mix")om=r.data; if(r.id==="ou_inad")oi=r.data;});
      if(!m){document.body.innerHTML='<div style="color:#F3ECDA;font-family:Inter,sans-serif;padding:60px;text-align:center">Dados do Painel ainda não carregados no banco.</div>';return;}
      window.__AGO=m;
      // rede Oral Unic (formato compacto {u:[nomes], r:[[ui,mes,fat,aval,conv,tk,ent,rec]]}) — nunca derruba o painel do grupo
@@ -1526,6 +1530,8 @@ function mixPacDraw(){
        });
        window.__AGO.MIXTR_OU={rede:_redeObj,pracas:_PR}; window.__AGO.MIXM_OU=_MM;
      }}catch(e){ console.warn('OU mix load falhou',e); }
+     // Inadimplência Oral Unic (compacto {rows:[[nome,nDef,pct0,media,p0,p1,p2,p3,p4,p59,p10]]}) -> INAD_OU; nunca derruba o painel
+     try{ if(oi&&oi.rows&&oi.rows.length){ window.__AGO.INAD_OU=oi.rows; } }catch(e){ console.warn('OU inad load falhou',e); }
      run();
    })
    .catch(function(e){document.body.innerHTML='<div style="color:#E0796B;font-family:Inter,sans-serif;padding:60px;text-align:center">Não foi possível carregar o Painel.<br><small>'+(e&&e.message||"")+'</small></div>';});
