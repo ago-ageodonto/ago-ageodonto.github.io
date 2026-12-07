@@ -241,11 +241,11 @@
  <footer class="ft"><span>Ageodonto · Direção Comercial</span><span>2023–2026 · valores em R$</span></footer>
 </article>
 <script type="ago/deferred">
-const D=window.__AGO.D;
+let D=window.__AGO.D;
 
-const MONTHS=[...new Set(D.map(d=>d.mes))].sort();
-const YEARS=[...new Set(MONTHS.map(m=>m.slice(0,4)))].sort();
-const LAST=YEARS[YEARS.length-1];
+let MONTHS=[...new Set(D.map(d=>d.mes))].sort();
+let YEARS=[...new Set(MONTHS.map(m=>m.slice(0,4)))].sort();
+let LAST=YEARS[YEARS.length-1];
 const MN={"01":"Jan","02":"Fev","03":"Mar","04":"Abr","05":"Mai","06":"Jun","07":"Jul","08":"Ago","09":"Set","10":"Out","11":"Nov","12":"Dez"};
 const mlab=m=>MN[m.slice(5)];
 const mlabY=m=>MN[m.slice(5)]+(m.slice(2,4)==="00"?"":"/"+m.slice(2,4));
@@ -565,7 +565,7 @@ function cmp(){
   }).join("");
 }
 fillMonthSel(document.getElementById("selmesR"));fillMonthSel(document.getElementById("selmesK"));
-const unis=[...new Set(D.map(d=>d.nome))].sort();
+let unis=[...new Set(D.map(d=>d.nome))].sort();
 document.getElementById("seluni").innerHTML=unis.map(u=>`<option>${u}</option>`).join("");
 document.getElementById("selmesR").onchange=e=>rede(e.target.value);
 document.getElementById("selmesK").onchange=e=>rank(e.target.value);
@@ -820,17 +820,61 @@ document.getElementById("cA").value=unis[0];document.getElementById("cB").value=
 /* ==== Seletor de GRUPO (Ageodonto × Oral Unic) ==== */
 (function(){
   var TABS=["rede","rank","clu","uni","cmp","mix","cap","cal","blk","capp","geo","inad","canc","score"];
+  var OU_TABS=["rede","rank","clu","uni","cmp"]; // abas já populadas p/ a rede Oral Unic
   var ac=document.getElementById("agoCount");if(ac)ac.textContent=unis.length+" praças do grupo";
+  function ouReady(){return !!(window.__AGO&&window.__AGO.D_OU&&window.__AGO.D_OU.length);}
+  // rótulo do botão Oral Unic
+  (function(){var ob=document.querySelector('#grp button[data-g="ou"] small');
+    if(ob){if(ouReady()){var nu=new Set(window.__AGO.D_OU.map(function(d){return d.nome;})).size;ob.textContent=nu+" praças · fora do grupo";}else{ob.textContent="fora Ageodonto · em breve";}}})();
+  function setScope(scope){
+    if(scope==="ou"&&!ouReady())scope="ago";
+    D = scope==="ou" ? window.__AGO.D_OU : window.__AGO.D;
+    MONTHS=[...new Set(D.map(function(d){return d.mes;}))].sort();
+    YEARS=[...new Set(MONTHS.map(function(m){return m.slice(0,4);}))].sort();
+    LAST=YEARS[YEARS.length-1];
+    unis=[...new Set(D.map(function(d){return d.nome;}))].sort();
+    ksort="fat";kdir=-1;CLUFROM=null;CLUTO=null;CLUEXCL={};
+    fillMonthSel(document.getElementById("selmesR"));
+    fillMonthSel(document.getElementById("selmesK"));
+    document.getElementById("seluni").innerHTML=unis.map(function(u){return "<option>"+u+"</option>";}).join("");
+    document.getElementById("cA").innerHTML=unis.map(function(u){return "<option>"+u+"</option>";}).join("");
+    document.getElementById("cB").innerHTML=optNone+unis.map(function(u){return "<option>"+u+"</option>";}).join("");
+    document.getElementById("cC").innerHTML=optNone+unis.map(function(u){return "<option>"+u+"</option>";}).join("");
+    fillPeriodSel(document.getElementById("uFrom"),document.getElementById("uTo"));
+    fillPeriodSel(document.getElementById("cFrom"),document.getElementById("cTo"));
+    document.getElementById("sub").textContent=MONTHS.length+" meses ("+YEARS.join(" + ")+") · "+unis.length+" unidades · "+(scope==="ou"?"rede Oral Unic (fora do grupo)":"consolidado, ranking, por unidade e comparativo");
+    rede("ano-"+LAST);rank("ano-"+LAST);unidade(unis[0]);uniTrend();
+    document.getElementById("cA").value=unis[0];document.getElementById("cB").value=(unis[1]||"—");cmp();
+  }
+  function activeTab(allowed){
+    var on=document.querySelector("#tabs button.on");
+    if(!on||(allowed&&allowed.indexOf(on.dataset.t)<0)){
+      document.querySelectorAll("#tabs button").forEach(function(x){x.classList.remove("on");});
+      on=document.querySelector('#tabs button[data-t="rede"]');on.classList.add("on");
+    }
+    return on.dataset.t;
+  }
   function showAgo(){
+    setScope("ago");
     document.getElementById("tabs").hidden=false;
     document.getElementById("t-ou").hidden=true;
-    var act=document.querySelector("#tabs button.on")||document.querySelector('#tabs button[data-t="rede"]');
-    TABS.forEach(function(t){var s=document.getElementById("t-"+t);if(s)s.hidden=(t!==act.dataset.t);});
+    document.querySelectorAll("#tabs button").forEach(function(b){b.hidden=false;});
+    var at=activeTab(null);
+    TABS.forEach(function(t){var s=document.getElementById("t-"+t);if(s)s.hidden=(t!==at);});
   }
   function showOu(){
-    document.getElementById("tabs").hidden=true;
-    TABS.forEach(function(t){var s=document.getElementById("t-"+t);if(s)s.hidden=true;});
-    document.getElementById("t-ou").hidden=false;
+    if(!ouReady()){
+      document.getElementById("tabs").hidden=true;
+      TABS.forEach(function(t){var s=document.getElementById("t-"+t);if(s)s.hidden=true;});
+      document.getElementById("t-ou").hidden=false;return;
+    }
+    setScope("ou");
+    document.getElementById("t-ou").hidden=true;
+    document.getElementById("tabs").hidden=false;
+    document.querySelectorAll("#tabs button").forEach(function(b){b.hidden=(OU_TABS.indexOf(b.dataset.t)<0);});
+    var at=activeTab(OU_TABS);
+    TABS.forEach(function(t){var s=document.getElementById("t-"+t);if(s)s.hidden=(t!==at);});
+    if(at==="clu")clusterView();if(at==="uni")uniTrend();if(at==="cmp")cmp();
   }
   document.querySelectorAll("#grp button").forEach(function(b){b.onclick=function(){
     document.querySelectorAll("#grp button").forEach(function(x){x.classList.remove("gon");});b.classList.add("gon");
@@ -1420,9 +1464,16 @@ function mixPacDraw(){
     var code=""; blocks.forEach(function(b){code+=b.textContent+"\n;\n";});
     var s=document.createElement("script"); s.textContent=code; document.body.appendChild(s);
   }
-  fetch(SB+"/rest/v1/painel_blob?id=eq.main&select=data",{headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"}})
+  fetch(SB+"/rest/v1/painel_blob?id=in.(main,ou)&select=id,data",{headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"}})
    .then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t||r.status)});return r.json();})
-   .then(function(rows){ if(!rows||!rows.length){document.body.innerHTML='<div style="color:#F3ECDA;font-family:Inter,sans-serif;padding:60px;text-align:center">Dados do Painel ainda não carregados no banco.</div>';return;} window.__AGO=rows[0].data; run(); })
+   .then(function(rows){
+     var m=null,ou=null; (rows||[]).forEach(function(r){if(r.id==="main")m=r.data; if(r.id==="ou")ou=r.data;});
+     if(!m){document.body.innerHTML='<div style="color:#F3ECDA;font-family:Inter,sans-serif;padding:60px;text-align:center">Dados do Painel ainda não carregados no banco.</div>';return;}
+     window.__AGO=m;
+     // rede Oral Unic (formato compacto {u:[nomes], r:[[ui,mes,fat,aval,conv,tk,ent,rec]]}) — nunca derruba o painel do grupo
+     try{ if(ou&&ou.u&&ou.r){ window.__AGO.D_OU=ou.r.map(function(x){return {nome:ou.u[x[0]],mes:x[1],fat:x[2],aval:x[3],conv:x[4],ticket:x[5],entrada:x[6],recompra:x[7],resgate:x[7]};}); } }catch(e){ console.warn('OU load falhou',e); }
+     run();
+   })
    .catch(function(e){document.body.innerHTML='<div style="color:#E0796B;font-family:Inter,sans-serif;padding:60px;text-align:center">Não foi possível carregar o Painel.<br><small>'+(e&&e.message||"")+'</small></div>';});
 })();
 </script>
