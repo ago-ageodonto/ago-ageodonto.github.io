@@ -79,14 +79,14 @@
  </section>
 
  <section class="tab" id="t-blk" hidden>
-   <span class="eyebrow" style="display:block;margin-bottom:6px">Faturamento por Bloco de 10 Dias · rede (36 praças) · abr–ago/2026</span>
-   <p style="font-size:13px;color:var(--ink2);margin:0 0 14px;line-height:1.55">Quando a receita efetivada acontece dentro do mês: blocos de 1–10, 11–20 e 21–fim.</p>
-   <div class="bk-hero"><div class="bk-lab">Pool dos 5 meses · <span id="bk-pooltot"></span> efetivado</div><div id="bk-herobar"></div>
-     <div class="bk-legend"><span><i style="background:var(--ink3)"></i>1–10 (início)</span><span><i style="background:var(--az2)"></i>11–20 (miolo)</span><span><i style="background:var(--ou)"></i>21–fim</span></div>
+   <span class="eyebrow" id="bk-eyebrow" style="display:block;margin-bottom:6px">Faturamento por Bloco de 10 Dias · rede (36 praças) · abr–ago/2026</span>
+   <p id="bk-intro" style="font-size:13px;color:var(--ink2);margin:0 0 14px;line-height:1.55">Quando a receita efetivada acontece dentro do mês: blocos de 1–10, 11–20 e 21–fim.</p>
+   <div class="bk-hero"><div class="bk-lab" id="bk-lab">Pool dos 5 meses · <span id="bk-pooltot"></span> efetivado</div><div id="bk-herobar"></div>
+     <div class="bk-legend" id="bk-legend"><span><i style="background:var(--ink3)"></i>1–10 (início)</span><span><i style="background:var(--az2)"></i>11–20 (miolo)</span><span><i style="background:var(--ou)"></i>21–fim</span></div>
      <p style="font-size:12.5px;color:var(--ink2);line-height:1.5;margin:11px 0 0" id="bk-insight"></p></div>
-   <span class="eyebrow" style="display:block;margin:4px 0 10px">Por mês</span>
+   <span class="eyebrow" id="bk-eyb2" style="display:block;margin:4px 0 10px">Por mês</span>
    <div class="bk-months" id="bk-months"></div>
-   <span class="eyebrow" style="display:block;margin:4px 0 10px">Por praça (pool dos 5 meses · abr–ago)</span>
+   <span class="eyebrow" id="bk-eyb3" style="display:block;margin:4px 0 10px">Por praça (pool dos 5 meses · abr–ago)</span>
    <div class="tblwrap"><table style="width:100%;border-collapse:collapse"><tbody id="bk-tbody"></tbody></table></div>
  </section>
 
@@ -826,7 +826,7 @@ document.getElementById("cA").value=unis[0];document.getElementById("cB").value=
 /* ==== Seletor de GRUPO (Ageodonto × Oral Unic) ==== */
 (function(){
   var TABS=["rede","rank","clu","uni","cmp","mix","cap","cal","blk","capp","geo","inad","canc","score"];
-  var OU_TABS=["rede","rank","clu","uni","cmp"].concat((window.__AGO&&window.__AGO.MIXTR_OU)?["mix"]:[]).concat((window.__AGO&&window.__AGO.INAD_OU)?["inad"]:[]).concat((window.__AGO&&window.__AGO.CANC_OU)?["canc"]:[]); // abas já populadas p/ a rede Oral Unic
+  var OU_TABS=["rede","rank","clu","uni","cmp"].concat((window.__AGO&&window.__AGO.MIXTR_OU)?["mix"]:[]).concat((window.__AGO&&window.__AGO.INAD_OU)?["inad"]:[]).concat((window.__AGO&&window.__AGO.CANC_OU)?["canc"]:[]).concat((window.__AGO&&window.__AGO.PAYM_OU)?["blk"]:[]); // abas já populadas p/ a rede Oral Unic
   var ac=document.getElementById("agoCount");if(ac)ac.textContent=unis.length+" praças do grupo";
   function ouReady(){return !!(window.__AGO&&window.__AGO.D_OU&&window.__AGO.D_OU.length);}
   // rótulo do botão Oral Unic
@@ -854,6 +854,7 @@ document.getElementById("cA").value=unis[0];document.getElementById("cB").value=
     if(window.__setMixScope)window.__setMixScope(scope);
     window.INAD=(scope==="ou"&&window.__AGO.INAD_OU)?window.__AGO.INAD_OU:window.__AGO.INAD;window.__inadSort="pct0";
     window.CANC=(scope==="ou"&&window.__AGO.CANC_OU)?window.__AGO.CANC_OU:window.__AGO.CANC;window.MONTHLY=(scope==="ou"&&window.__AGO.MONTHLY_OU)?window.__AGO.MONTHLY_OU:window.__AGO.MONTHLY;
+    window.BLKPAY=(scope==="ou"&&window.__AGO.PAYM_OU)?window.__AGO.PAYM_OU:null;
   }
   function activeTab(allowed){
     var on=document.querySelector("#tabs button.on");
@@ -883,7 +884,7 @@ document.getElementById("cA").value=unis[0];document.getElementById("cB").value=
     document.querySelectorAll("#tabs button").forEach(function(b){b.hidden=(OU_TABS.indexOf(b.dataset.t)<0);});
     var at=activeTab(OU_TABS);
     TABS.forEach(function(t){var s=document.getElementById("t-"+t);if(s)s.hidden=(t!==at);});
-    if(at==="clu")clusterView();if(at==="uni")uniTrend();if(at==="cmp")cmp();if(at==="mix"&&window.mixDraw)mixDraw();if(at==="inad"&&window.inadDraw)inadDraw();if(at==="canc"&&window.cancDraw)cancDraw();
+    if(at==="clu")clusterView();if(at==="uni")uniTrend();if(at==="cmp")cmp();if(at==="mix"&&window.mixDraw)mixDraw();if(at==="inad"&&window.inadDraw)inadDraw();if(at==="canc"&&window.cancDraw)cancDraw();if(at==="blk")blocoDraw();
   }
   document.querySelectorAll("#grp button").forEach(function(b){b.onclick=function(){
     document.querySelectorAll("#grp button").forEach(function(x){x.classList.remove("gon");});b.classList.add("gon");
@@ -986,8 +987,41 @@ function bkPct(v){const t=v.reduce((a,b)=>a+b,0);return t?v.map(x=>x/t*100):[0,0
 function bkMi(v){return "R$ "+(v/1e6).toFixed(2)+" mi";}
 function bkSum(v){return v.reduce((a,b)=>a+b,0);}
 function bkBar(v){const p=bkPct(v);return '<div class="bk-bar"><span class="bk-seg bk-s1" style="width:'+p[0].toFixed(1)+'%">'+Math.round(p[0])+'%</span><span class="bk-seg bk-s2" style="width:'+p[1].toFixed(1)+'%">'+Math.round(p[1])+'%</span><span class="bk-seg bk-s3" style="width:'+p[2].toFixed(1)+'%">'+Math.round(p[2])+'%</span></div>';}
-var blocoDone=false;
-function blocoDraw(){ if(blocoDone) return; blocoDone=true;
+var _blkOrig=null;
+function _blkCap(){ if(_blkOrig)return; _blkOrig={}; ['bk-eyebrow','bk-intro','bk-lab','bk-eyb3'].forEach(function(id){var e=document.getElementById(id);if(e)_blkOrig[id]=e.innerHTML;}); }
+function _blkDrawOU(){
+  var P=window.BLKPAY, ORD=P.ord, pool=P.pool, prac=P.prac, idx={}; ORD.forEach(function(k,i){idx[k]=i;});
+  var MAP={bol:['Boleto','var(--co)'],cc:['Cartão crédito','var(--vd)'],cd:['Cartão débito','#2FA98C'],tr:['Transferência','var(--ou)'],din:['Dinheiro','#46C6D6'],rec:['Cartão recorrente','#7FB37A'],fin:['Financeira','#9B6FC7'],chq:['Cheque','var(--ink3)']};
+  var tot=pool.reduce(function(a,b){return a+b;},0)||1;
+  var mi=function(v){return 'R$ '+(v/1e6).toFixed(1)+' mi';};
+  var mp=function(p){return (Math.round(p*10)/10).toString().replace('.',',')+'%';};
+  var set=function(id,h){var e=document.getElementById(id);if(e)e.innerHTML=h;};
+  set('bk-eyebrow','Forma de Pagamento · rede Oral Unic ('+prac.length+' praças) · 2026');
+  set('bk-intro','Como a rede recebe o faturamento bruto: a participação de cada <b>via de pagamento</b>. O <b style="color:var(--co)">boleto</b> é a via de maior risco — pagamento a prazo sem garantia, que vira a inadimplência da aba anterior. Base: faturamento bruto congelado do Giga (mesmo relatório de inadimplência/cancelamentos), conta master.');
+  set('bk-lab','Rede · '+mi(tot)+' faturamento bruto 2026');
+  var leg=document.getElementById('bk-legend');if(leg)leg.style.display='none';
+  var eyb2=document.getElementById('bk-eyb2');if(eyb2)eyb2.style.display='none';
+  var mon=document.getElementById('bk-months');if(mon)mon.style.display='none';
+  var rows=ORD.map(function(k){return {lab:MAP[k][0],col:MAP[k][1],v:pool[idx[k]]};}).filter(function(r){return r.v>0;}).sort(function(a,b){return b.v-a.v;});
+  var pmx=Math.max.apply(null,rows.map(function(r){return r.v;}))||1;
+  document.getElementById('bk-herobar').innerHTML=rows.map(function(r){var pct=r.v/tot*100;return '<div style="display:flex;align-items:center;gap:10px;margin:7px 0;font-size:12.5px"><div style="width:118px;color:var(--ink2)">'+r.lab+'</div><div style="flex:1;background:var(--pn2);border-radius:5px;height:18px"><div style="width:'+(r.v/pmx*100).toFixed(1)+'%;height:100%;background:'+r.col+';border-radius:5px;opacity:.85"></div></div><div style="width:150px;text-align:right;font-weight:700;color:'+r.col+'"><span style="font-variant-numeric:tabular-nums">'+mp(pct)+'</span> <span style="color:var(--ink3);font-weight:600;font-size:11px">'+mi(r.v)+'</span></div></div>';}).join('');
+  var bolp=pool[idx.bol]/tot*100, cartp=(pool[idx.cc]+pool[idx.cd]+pool[idx.rec])/tot*100;
+  document.getElementById('bk-insight').innerHTML='<b style="color:var(--co)">'+mp(bolp)+'</b> do faturamento da rede entra por <b>boleto</b> — a prazo, sem garantia, é o risco que vira inadimplência. Cartão (crédito+débito+recorrente) responde por <b style="color:var(--vd)">'+mp(cartp)+'</b>.';
+  set('bk-eyb3','Por praça · ordenado por % boleto · barra: <span style="color:var(--co)">boleto</span> · <span style="color:var(--vd)">cartão</span> · <span style="color:var(--ink3)">outras</span>');
+  document.getElementById('bk-tbody').innerHTML=prac.map(function(r){
+    var vias={}; ORD.forEach(function(k,i){vias[k]=r[1+i];});
+    var s=ORD.reduce(function(a,k){return a+vias[k];},0)||1;
+    var bol=vias.bol, cart=vias.cc+vias.cd+vias.rec, out=s-bol-cart;
+    var seg=function(w,c){return w>0?'<span class="bk-seg" style="width:'+(w/s*100).toFixed(1)+'%;background:'+c+'"></span>':'';};
+    return '<tr><th>'+r[0]+'</th><td class="bk-num">'+mi(s)+'</td><td><div class="bk-bar">'+seg(bol,'var(--co)')+seg(cart,'var(--vd)')+seg(out,'var(--ink3)')+'</div></td><td style="width:62px;text-align:right;font-weight:800;color:var(--co);font-size:12.5px">'+Math.round(bol/s*100)+'%</td></tr>';
+  }).join('');
+}
+function blocoDraw(){ _blkCap();
+  if(window.BLKPAY){ return _blkDrawOU(); }
+  var leg=document.getElementById('bk-legend');if(leg)leg.style.display='';
+  var eyb2=document.getElementById('bk-eyb2');if(eyb2)eyb2.style.display='';
+  var mon=document.getElementById('bk-months');if(mon)mon.style.display='';
+  ['bk-eyebrow','bk-intro','bk-lab','bk-eyb3'].forEach(function(id){var e=document.getElementById(id);if(e&&_blkOrig[id]!=null)e.innerHTML=_blkOrig[id];});
   const {order,permes,prac,pool}=BLK;
   document.getElementById("bk-herobar").innerHTML=bkBar(pool);
   document.getElementById("bk-pooltot").textContent=bkMi(bkSum(pool));
@@ -1497,10 +1531,10 @@ function mixPacDraw(){
     var code=""; blocks.forEach(function(b){code+=b.textContent+"\n;\n";});
     var s=document.createElement("script"); s.textContent=code; document.body.appendChild(s);
   }
-  fetch(SB+"/rest/v1/painel_blob?id=in.(main,ou,ou_mix,ou_inad,ou_canc)&select=id,data",{headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"}})
+  fetch(SB+"/rest/v1/painel_blob?id=in.(main,ou,ou_mix,ou_inad,ou_canc,ou_paym)&select=id,data",{headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"}})
    .then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t||r.status)});return r.json();})
    .then(function(rows){
-     var m=null,ou=null,om=null,oi=null,oc=null; (rows||[]).forEach(function(r){if(r.id==="main")m=r.data; if(r.id==="ou")ou=r.data; if(r.id==="ou_mix")om=r.data; if(r.id==="ou_inad")oi=r.data; if(r.id==="ou_canc")oc=r.data;});
+     var m=null,ou=null,om=null,oi=null,oc=null,op=null; (rows||[]).forEach(function(r){if(r.id==="main")m=r.data; if(r.id==="ou")ou=r.data; if(r.id==="ou_mix")om=r.data; if(r.id==="ou_inad")oi=r.data; if(r.id==="ou_canc")oc=r.data; if(r.id==="ou_paym")op=r.data;});
      if(!m){document.body.innerHTML='<div style="color:#F3ECDA;font-family:Inter,sans-serif;padding:60px;text-align:center">Dados do Painel ainda não carregados no banco.</div>';return;}
      window.__AGO=m;
      // rede Oral Unic (formato compacto {u:[nomes], r:[[ui,mes,fat,aval,conv,tk,ent,rec]]}) — nunca derruba o painel do grupo
@@ -1538,6 +1572,8 @@ function mixPacDraw(){
      try{ if(oi&&oi.rows&&oi.rows.length){ window.__AGO.INAD_OU=oi.rows; } }catch(e){ console.warn('OU inad load falhou',e); }
      // Cancelamentos Oral Unic ({CANC:[[nome,c23,b23,c24,b24,c25,b25,c26,b26]], MONTHLY:[["YYYY-MM",canc]]}) -> CANC_OU + MONTHLY_OU
      try{ if(oc&&oc.CANC&&oc.CANC.length){ window.__AGO.CANC_OU=oc.CANC; window.__AGO.MONTHLY_OU=oc.MONTHLY||[]; } }catch(e){ console.warn('OU canc load falhou',e); }
+     // Forma de pagamento Oral Unic ({pool:[8], prac:[[nome,...8]], ord:[chaves], fb}) -> PAYM_OU (aba Faturamento por Bloco)
+     try{ if(op&&op.pool&&op.prac&&op.prac.length){ window.__AGO.PAYM_OU=op; } }catch(e){ console.warn('OU paym load falhou',e); }
      run();
    })
    .catch(function(e){document.body.innerHTML='<div style="color:#E0796B;font-family:Inter,sans-serif;padding:60px;text-align:center">Não foi possível carregar o Painel.<br><small>'+(e&&e.message||"")+'</small></div>';});
