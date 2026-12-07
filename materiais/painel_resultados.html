@@ -188,7 +188,7 @@
    <div id="cancKpis" style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px"></div>
    <div id="cancEnds" style="font-size:12.5px;color:var(--ink-2);margin:0 0 12px;line-height:1.7;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:11px 14px"></div>
    <div class="tblwrap"><table id="cancTbl"><thead><tr><th style="text-align:left">Praça</th><th>2023</th><th>2024</th><th>2025</th><th>2026 (YTD)</th><th>Cancelado 23–26</th></tr></thead><tbody></tbody></table></div>
-   <p class="note" style="margin-top:14px"><b>Como ler.</b> Ordenado pela taxa de <b>2025</b> (último ano fechado), da pior pra melhor. "—" = praça não existia no ano. O <b>cancelado real</b> é o valor dos contratos efetivamente cancelados, e a <b>base</b> é o Fat. Bruto <b>Congelado</b> (contratado na época) — por isso a taxa é menor e mais fiel que a versão anterior, que dividia pelo faturamento vivo. <b>São Joaquim</b> ficou sem dado (o endpoint não abre pra ela). Puxado direto do Giga (Caixa Mensal → <b>Faturamento Congelado → cancelados reais</b>): <b>2023/2024/2025</b> anos fechados, 2026 YTD. <b>2023</b> entra para as <b>21 praças</b> com ano cheio; 2018–2022 não existem no sistema.</p>
+   <p class="note" id="cancNote" style="margin-top:14px"><b>Como ler.</b> Ordenado pela taxa de <b>2025</b> (último ano fechado), da pior pra melhor. "—" = praça não existia no ano. O <b>cancelado real</b> é o valor dos contratos efetivamente cancelados, e a <b>base</b> é o Fat. Bruto <b>Congelado</b> (contratado na época) — por isso a taxa é menor e mais fiel que a versão anterior, que dividia pelo faturamento vivo. <b>São Joaquim</b> ficou sem dado (o endpoint não abre pra ela). Puxado direto do Giga (Caixa Mensal → <b>Faturamento Congelado → cancelados reais</b>): <b>2023/2024/2025</b> anos fechados, 2026 YTD. <b>2023</b> entra para as <b>21 praças</b> com ano cheio; 2018–2022 não existem no sistema.</p>
    <span class="eyebrow" style="display:block;margin:22px 0 8px">Rede — faturamento cancelado por mês (jan/24 → set/26)</span>
    <div id="cancMonthly" style="background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:16px 14px 10px"></div>
    <span class="eyebrow" style="display:block;margin:22px 0 8px">Cruzamento: cancelamento × inadimplência (quem cancela também não recebe?)</span>
@@ -214,8 +214,11 @@
 <script type="ago/deferred">
  window.CANC=window.__AGO.CANC;
  window.MONTHLY=window.__AGO.MONTHLY;
+ var _cancNoteAGO=null;
  window.cancDraw=function(){
    function rate(c,b){var d=c+b;if(d<=0||b<=0)return null;return c/d;}
+   var isOU=!!(window.__AGO.CANC_OU&&window.CANC===window.__AGO.CANC_OU);
+   (function(){var n=document.getElementById('cancNote');if(!n)return;if(_cancNoteAGO===null)_cancNoteAGO=n.innerHTML;if(isOU){n.innerHTML='<b>Como ler.</b> Ordenado pela taxa de <b>2025</b> (último ano fechado), da pior pra melhor. "—" = praça sem ano cheio no período. Mesma fonte e fórmula do grupo — Giga · Caixa Mensal · <b>Faturamento Congelado</b> (<b>Cancelamentos ÷ (Cancelamentos + Fat.Bruto Congelado)</b>), rodado na <b>conta master da rede Oral Unic</b>. <b>2023</b> só entra para praças com ano cheio (≥11 meses; o Giga só passou a registrar cancelamento em 2023 e jan/23 vem zerado na rede toda). <b>2026 = YTD (jan–nov)</b> e ainda vai subir, porque o cancelamento amadurece. Praças com o relatório congelado bloqueado ou sem base ficam de fora.';}else{n.innerHTML=_cancNoteAGO;}})();
    var rows=window.CANC.map(function(r){return {n:r[0],y23:rate(r[1],r[2]),y24:rate(r[3],r[4]),y25:rate(r[5],r[6]),y26:rate(r[7],r[8]),tot:r[1]+r[3]+r[5]+r[7]};});
    // group
    function grp(ci,bi){var sc=0,sb=0;window.CANC.forEach(function(r){if(r[ci]+r[bi]>0&&r[bi]>0){sc+=r[ci];sb+=r[bi];}});return sb+sc>0?sc/(sc+sb):null;}
@@ -823,7 +826,7 @@ document.getElementById("cA").value=unis[0];document.getElementById("cB").value=
 /* ==== Seletor de GRUPO (Ageodonto × Oral Unic) ==== */
 (function(){
   var TABS=["rede","rank","clu","uni","cmp","mix","cap","cal","blk","capp","geo","inad","canc","score"];
-  var OU_TABS=["rede","rank","clu","uni","cmp"].concat((window.__AGO&&window.__AGO.MIXTR_OU)?["mix"]:[]).concat((window.__AGO&&window.__AGO.INAD_OU)?["inad"]:[]); // abas já populadas p/ a rede Oral Unic
+  var OU_TABS=["rede","rank","clu","uni","cmp"].concat((window.__AGO&&window.__AGO.MIXTR_OU)?["mix"]:[]).concat((window.__AGO&&window.__AGO.INAD_OU)?["inad"]:[]).concat((window.__AGO&&window.__AGO.CANC_OU)?["canc"]:[]); // abas já populadas p/ a rede Oral Unic
   var ac=document.getElementById("agoCount");if(ac)ac.textContent=unis.length+" praças do grupo";
   function ouReady(){return !!(window.__AGO&&window.__AGO.D_OU&&window.__AGO.D_OU.length);}
   // rótulo do botão Oral Unic
@@ -850,6 +853,7 @@ document.getElementById("cA").value=unis[0];document.getElementById("cB").value=
     document.getElementById("cA").value=unis[0];document.getElementById("cB").value=(unis[1]||"—");cmp();
     if(window.__setMixScope)window.__setMixScope(scope);
     window.INAD=(scope==="ou"&&window.__AGO.INAD_OU)?window.__AGO.INAD_OU:window.__AGO.INAD;window.__inadSort="pct0";
+    window.CANC=(scope==="ou"&&window.__AGO.CANC_OU)?window.__AGO.CANC_OU:window.__AGO.CANC;window.MONTHLY=(scope==="ou"&&window.__AGO.MONTHLY_OU)?window.__AGO.MONTHLY_OU:window.__AGO.MONTHLY;
   }
   function activeTab(allowed){
     var on=document.querySelector("#tabs button.on");
@@ -879,7 +883,7 @@ document.getElementById("cA").value=unis[0];document.getElementById("cB").value=
     document.querySelectorAll("#tabs button").forEach(function(b){b.hidden=(OU_TABS.indexOf(b.dataset.t)<0);});
     var at=activeTab(OU_TABS);
     TABS.forEach(function(t){var s=document.getElementById("t-"+t);if(s)s.hidden=(t!==at);});
-    if(at==="clu")clusterView();if(at==="uni")uniTrend();if(at==="cmp")cmp();if(at==="mix"&&window.mixDraw)mixDraw();if(at==="inad"&&window.inadDraw)inadDraw();
+    if(at==="clu")clusterView();if(at==="uni")uniTrend();if(at==="cmp")cmp();if(at==="mix"&&window.mixDraw)mixDraw();if(at==="inad"&&window.inadDraw)inadDraw();if(at==="canc"&&window.cancDraw)cancDraw();
   }
   document.querySelectorAll("#grp button").forEach(function(b){b.onclick=function(){
     document.querySelectorAll("#grp button").forEach(function(x){x.classList.remove("gon");});b.classList.add("gon");
@@ -1493,10 +1497,10 @@ function mixPacDraw(){
     var code=""; blocks.forEach(function(b){code+=b.textContent+"\n;\n";});
     var s=document.createElement("script"); s.textContent=code; document.body.appendChild(s);
   }
-  fetch(SB+"/rest/v1/painel_blob?id=in.(main,ou,ou_mix,ou_inad)&select=id,data",{headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"}})
+  fetch(SB+"/rest/v1/painel_blob?id=in.(main,ou,ou_mix,ou_inad,ou_canc)&select=id,data",{headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"}})
    .then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t||r.status)});return r.json();})
    .then(function(rows){
-     var m=null,ou=null,om=null,oi=null; (rows||[]).forEach(function(r){if(r.id==="main")m=r.data; if(r.id==="ou")ou=r.data; if(r.id==="ou_mix")om=r.data; if(r.id==="ou_inad")oi=r.data;});
+     var m=null,ou=null,om=null,oi=null,oc=null; (rows||[]).forEach(function(r){if(r.id==="main")m=r.data; if(r.id==="ou")ou=r.data; if(r.id==="ou_mix")om=r.data; if(r.id==="ou_inad")oi=r.data; if(r.id==="ou_canc")oc=r.data;});
      if(!m){document.body.innerHTML='<div style="color:#F3ECDA;font-family:Inter,sans-serif;padding:60px;text-align:center">Dados do Painel ainda não carregados no banco.</div>';return;}
      window.__AGO=m;
      // rede Oral Unic (formato compacto {u:[nomes], r:[[ui,mes,fat,aval,conv,tk,ent,rec]]}) — nunca derruba o painel do grupo
@@ -1532,6 +1536,8 @@ function mixPacDraw(){
      }}catch(e){ console.warn('OU mix load falhou',e); }
      // Inadimplência Oral Unic (compacto {rows:[[nome,nDef,pct0,media,p0,p1,p2,p3,p4,p59,p10]]}) -> INAD_OU; nunca derruba o painel
      try{ if(oi&&oi.rows&&oi.rows.length){ window.__AGO.INAD_OU=oi.rows; } }catch(e){ console.warn('OU inad load falhou',e); }
+     // Cancelamentos Oral Unic ({CANC:[[nome,c23,b23,c24,b24,c25,b25,c26,b26]], MONTHLY:[["YYYY-MM",canc]]}) -> CANC_OU + MONTHLY_OU
+     try{ if(oc&&oc.CANC&&oc.CANC.length){ window.__AGO.CANC_OU=oc.CANC; window.__AGO.MONTHLY_OU=oc.MONTHLY||[]; } }catch(e){ console.warn('OU canc load falhou',e); }
      run();
    })
    .catch(function(e){document.body.innerHTML='<div style="color:#E0796B;font-family:Inter,sans-serif;padding:60px;text-align:center">Não foi possível carregar o Painel.<br><small>'+(e&&e.message||"")+'</small></div>';});
