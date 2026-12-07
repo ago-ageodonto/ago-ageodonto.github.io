@@ -820,7 +820,7 @@ document.getElementById("cA").value=unis[0];document.getElementById("cB").value=
 /* ==== Seletor de GRUPO (Ageodonto × Oral Unic) ==== */
 (function(){
   var TABS=["rede","rank","clu","uni","cmp","mix","cap","cal","blk","capp","geo","inad","canc","score"];
-  var OU_TABS=["rede","rank","clu","uni","cmp"]; // abas já populadas p/ a rede Oral Unic
+  var OU_TABS=["rede","rank","clu","uni","cmp"].concat((window.__AGO&&window.__AGO.MIXTR_OU)?["mix"]:[]); // abas já populadas p/ a rede Oral Unic
   var ac=document.getElementById("agoCount");if(ac)ac.textContent=unis.length+" praças do grupo";
   function ouReady(){return !!(window.__AGO&&window.__AGO.D_OU&&window.__AGO.D_OU.length);}
   // rótulo do botão Oral Unic
@@ -845,6 +845,7 @@ document.getElementById("cA").value=unis[0];document.getElementById("cB").value=
     document.getElementById("sub").textContent=MONTHS.length+" meses ("+YEARS.join(" + ")+") · "+unis.length+" unidades · "+(scope==="ou"?"rede Oral Unic (fora do grupo)":"consolidado, ranking, por unidade e comparativo");
     rede("ano-"+LAST);rank("ano-"+LAST);unidade(unis[0]);uniTrend();
     document.getElementById("cA").value=unis[0];document.getElementById("cB").value=(unis[1]||"—");cmp();
+    if(window.__setMixScope)window.__setMixScope(scope);
   }
   function activeTab(allowed){
     var on=document.querySelector("#tabs button.on");
@@ -1272,9 +1273,9 @@ render();
 window.capRender=render;
 })();
 
-var MIXTR=window.__AGO.MIXTR;
-var MIXM=window.__AGO.MIXM||{};
-var PAYM=window.__AGO.PAYM||{};
+var MIXTR_AGO=window.__AGO.MIXTR, MIXM_AGO=window.__AGO.MIXM||{}, PAYM_AGO=window.__AGO.PAYM||{};
+var MIXTR_OU=window.__AGO.MIXTR_OU||null, MIXM_OU=window.__AGO.MIXM_OU||{};
+var MIXTR=MIXTR_AGO, MIXM=MIXM_AGO, PAYM=PAYM_AGO, MIXSCOPE="ago";
 var _PK=[["bol","Boleto","var(--co)"],["cc","Cartão crédito","var(--vd)"],["cd","Cartão débito","#2FA98C"],["tr","Transferência","var(--ou)"],["din","Dinheiro","#46C6D6"],["rec","Cartão recorrente","#7FB37A"],["fin","Financeira","#9B6FC7"],["chq","Cheque","var(--ink3)"]];
 function _payNames(sc){ if(sc==="__rede")return Object.keys(PAYM); if(sc==="__combinar")return [].slice.call(document.querySelectorAll('.mixck:checked')).map(function(c){return c.value;}); return [sc]; }
 function _payForM(sc,mi){ var names=_payNames(sc),keys=_PK.map(function(p){return p[0];}),sums={},any=false,tot=0; keys.forEach(function(k){sums[k]=0;}); sums.__ccn=0; names.forEach(function(n){var nd=PAYM[n]; if(!nd)return; any=true; keys.forEach(function(k){var arr=nd[k]||[]; if(mi===""||mi==null){for(var i=0;i<arr.length;i++)sums[k]+=arr[i]||0;}else{sums[k]+=arr[mi]||0;}}); var cn=nd.ccn||[]; if(mi===""||mi==null){for(var j=0;j<cn.length;j++)sums.__ccn+=cn[j]||0;}else{sums.__ccn+=cn[mi]||0;}}); if(!any)return null; keys.forEach(function(k){tot+=sums[k];}); sums.__tot=tot; return sums; }
@@ -1311,6 +1312,7 @@ function mixDrawMonth(sc,mi){
   R.innerHTML='<div style="padding:14px"><div style="display:flex;align-items:flex-end;gap:6px;height:150px">'+tr.map(function(x,ix){var h=Math.max(Math.round(x/tmx*120),2);var lab=x>=1e6?((x/1e6).toFixed(1).replace(".",",")+"mi"):(Math.round(x/1e3)+"k");return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px"><div style="font-size:9px;color:var(--ink3)">'+lab+'</div><div style="width:100%;background:'+(ix===mi?"var(--ou)":"var(--pn2)")+';border-radius:4px 4px 0 0;height:'+h+'px"></div><div style="font-size:9.5px;color:'+(ix===mi?"var(--ou)":"var(--ink3)")+';font-weight:'+(ix===mi?"700":"400")+'">'+_MN[ix]+'</div></div>';}).join('')+'</div></div>';
   _renderPaySums(P, _payForM(sc, mi));
   if(NT)NT.innerHTML='<b style="color:var(--ou)">Leitura.</b> Mix do mês por <b>especialidade</b>: a barra <b style="color:var(--ou)">dourada</b> é o peso no <b>faturamento</b>, a <b style="color:#2E9CB0">azul</b> o peso na <b>quantidade</b>. A coluna <b>Ticket médio</b> é o valor médio por item vendido (faturamento ÷ quantidade) de cada especialidade. Abaixo, o <b>faturamento mês a mês</b> do escopo com o mês selecionado destacado — pra ler sazonalidade e tendência. A <b>forma de pagamento</b> abaixo é a do <b>mês selecionado</b> (base faturamento bruto). Fonte: Giga · Vendas por Tratamento (mix) · Caixa Mensal (pagamento) · 2026.';
+  _mixOUvis(null);
 }
 function _mp(x){return (x==null?0:x).toFixed(1).replace(".",",")+"%";}
 function _mmi(v){return "R$ "+(v/1e6).toFixed(1).replace(".",",")+" mi";}
@@ -1365,6 +1367,7 @@ function mixDraw(){
   var fmx=Math.max.apply(null,rk.map(function(c){return c.pf;}))||1, qmx=Math.max.apply(null,rk.map(function(c){return c.pq;}))||1;
   R.innerHTML='<div style="padding:12px 14px">'+_mhead()+rk.map(function(c){var g=/harmoniz|bichectom/i.test(c.n)?"Harmonização":(/alinhad|invisalign/i.test(c.n)?"Alinhadores":c.g);return _mrow(c.n,c.pf,c.pq,fmx,qmx,_GC[g]||"var(--ink3)",c.q>0?c.v/c.q:0);}).join('')+'</div>';
   if(yr==="2026"&&Object.keys(PAYM).length){ _renderPaySums(P, _payForM(sc,"")); } else { _renderPay(P, pay); }
+  _mixOUvis("Detalhado — por especialidade");
 }
 (function(){var sc=document.getElementById("mixScope");if(!sc)return;
   var PR=Object.keys(MIXTR.pracas).sort();
@@ -1381,6 +1384,28 @@ function mixDraw(){
   var mEl=document.getElementById("mixMes");
   if(mEl){ mEl.innerHTML='<option value="">Ano inteiro</option>'+_MN.map(function(m,i){return '<option value="'+i+'">'+m+'/26</option>';}).join(''); mEl.onchange=mixDraw; }
   document.getElementById("mixYr").onchange=mixDraw; sc.onchange=mixDraw;})();
+window.__setMixScope=function(scope){
+  MIXSCOPE=(scope==="ou"&&MIXTR_OU)?"ou":"ago";
+  MIXTR=MIXSCOPE==="ou"?MIXTR_OU:MIXTR_AGO;
+  MIXM =MIXSCOPE==="ou"?MIXM_OU :MIXM_AGO;
+  PAYM =MIXSCOPE==="ou"?{}      :PAYM_AGO;
+  var PR=(MIXTR&&MIXTR.pracas)?Object.keys(MIXTR.pracas).sort():[];
+  var sc=document.getElementById("mixScope");
+  if(sc){ sc.innerHTML='<option value="__rede">'+(MIXSCOPE==="ou"?"Rede Oral Unic":"Rede (grupo todo)")+'</option><option value="__combinar">Combinar praças…</option>'+PR.map(function(n){return '<option value="'+n.replace(/"/g,'&quot;')+'">'+n+'</option>';}).join(''); sc.value="__rede"; }
+  var cc=document.getElementById("mixComboChecks");
+  if(cc){ cc.innerHTML=PR.map(function(n){return '<label style="font-size:12px;color:var(--ink);display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="mixck" value="'+n.replace(/"/g,'&quot;')+'">'+n+'</label>';}).join(''); }
+  var yEl=document.getElementById("mixYr"); if(yEl)yEl.value="2026";
+  var mEl=document.getElementById("mixMes"); if(mEl)mEl.value="";
+  var cb=document.getElementById("mixCombo"); if(cb)cb.hidden=true;
+  mixDraw();
+};
+function _mixOUvis(detLabel){
+  if(MIXSCOPE!=="ou")return;
+  var P=document.getElementById("mixPay"),T3=document.getElementById("mixT3"),T2=document.getElementById("mixT2"),NT=document.getElementById("mixNote");
+  if(P)P.style.display="none"; if(T3)T3.style.display="none";
+  if(T2&&detLabel)T2.textContent=detLabel;
+  if(NT)NT.innerHTML='<b style="color:var(--ou)">Leitura.</b> Mix por <b>especialidade</b> (7 blocos do Giga): a barra <b style="color:var(--ou)">dourada</b> é o peso no <b>faturamento</b>, a <b style="color:#2E9CB0">azul</b> na <b>quantidade</b>, e o <b>Ticket médio</b> é faturamento ÷ itens. Na rede o detalhe é por <b>especialidade</b> (não tratamento a tratamento) — a nomenclatura não é padronizada entre as praças independentes. A forma de pagamento entra no bloco de Faturamento. Fonte: Giga · Vendas por Tratamento.';
+}
 function mixCombine(yr){
   var checks=[].slice.call(document.querySelectorAll('.mixck:checked')).map(function(c){return c.value;});
   if(!checks.length) return null;
@@ -1464,14 +1489,43 @@ function mixPacDraw(){
     var code=""; blocks.forEach(function(b){code+=b.textContent+"\n;\n";});
     var s=document.createElement("script"); s.textContent=code; document.body.appendChild(s);
   }
-  fetch(SB+"/rest/v1/painel_blob?id=in.(main,ou)&select=id,data",{headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"}})
+  fetch(SB+"/rest/v1/painel_blob?id=in.(main,ou,ou_mix)&select=id,data",{headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"}})
    .then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t||r.status)});return r.json();})
    .then(function(rows){
-     var m=null,ou=null; (rows||[]).forEach(function(r){if(r.id==="main")m=r.data; if(r.id==="ou")ou=r.data;});
+     var m=null,ou=null,om=null; (rows||[]).forEach(function(r){if(r.id==="main")m=r.data; if(r.id==="ou")ou=r.data; if(r.id==="ou_mix")om=r.data;});
      if(!m){document.body.innerHTML='<div style="color:#F3ECDA;font-family:Inter,sans-serif;padding:60px;text-align:center">Dados do Painel ainda não carregados no banco.</div>';return;}
      window.__AGO=m;
      // rede Oral Unic (formato compacto {u:[nomes], r:[[ui,mes,fat,aval,conv,tk,ent,rec]]}) — nunca derruba o painel do grupo
      try{ if(ou&&ou.u&&ou.r){ window.__AGO.D_OU=ou.r.map(function(x){return {nome:ou.u[x[0]],mes:x[1],fat:x[2],aval:x[3],conv:x[4],ticket:x[5],entrada:x[6],recompra:x[7],resgate:x[7]};}); } }catch(e){ console.warn('OU load falhou',e); }
+     // Mix Oral Unic (compacto {u,esp,mlab,q26,v26,q25,v25}) -> MIXM_OU + MIXTR_OU; nunca derruba o painel
+     try{ if(om&&om.u&&om.esp){
+       var _E=om.esp,_ML=om.mlab,_GR={"IMPLANTODONTIA":"Reabilitação","PRÓTESE DENTÁRIA":"Reabilitação","CLÍNICO GERAL":"Clínico geral","ENDODONTIA":"Clínico geral","PERIODONTIA":"Clínico geral","CIRURGIA":"Clínico geral","ORTODONTIA":"Ortodontia"},_DI={"CLÍNICO GERAL":"Clínico geral","PRÓTESE DENTÁRIA":"Prótese dentária","IMPLANTODONTIA":"Implantodontia","ORTODONTIA":"Ortodontia","ENDODONTIA":"Endodontia","PERIODONTIA":"Periodontia","CIRURGIA":"Cirurgia"};
+       var _MM={},_PR={},_RD={"2025":{q:{},v:{}},"2026":{q:{},v:{}}};
+       function _sm(a){var t=0;for(var i=0;i<a.length;i++)t+=a[i]||0;return t;}
+       om.u.forEach(function(nm,ui){
+         var q26=om.q26[ui],v26=om.v26[ui],q25=om.q25[ui],v25=om.v25[ui];
+         _MM[nm]={meses:_ML,labels:_E,q:q26,v:v26};
+         _PR[nm]={};
+         [["2026",1],["2025",0]].forEach(function(Y){
+           var yr=Y[0],mo=Y[1],rk=[],tv=0,tq=0;
+           _E.forEach(function(e,ei){
+             var qq=mo?_sm(q26[ei]):q25[ei], vv=mo?_sm(v26[ei]):v25[ei];
+             tv+=vv;tq+=qq; rk.push({n:_DI[e]||e,g:_GR[e]||"Clínico geral",q:qq,v:vv});
+             _RD[yr].q[e]=(_RD[yr].q[e]||0)+qq; _RD[yr].v[e]=(_RD[yr].v[e]||0)+vv;
+           });
+           rk.sort(function(a,b){return b.v-a.v;});
+           _PR[nm][yr]={mix:{tot_v:tv,tot_q:tq,rank:rk}};
+         });
+       });
+       var _redeObj={};
+       ["2025","2026"].forEach(function(yr){
+         var rk=[],tv=0,tq=0;
+         _E.forEach(function(e){var qq=_RD[yr].q[e]||0,vv=_RD[yr].v[e]||0;tv+=vv;tq+=qq;rk.push({n:_DI[e]||e,g:_GR[e]||"Clínico geral",q:qq,v:vv});});
+         rk.sort(function(a,b){return b.v-a.v;});
+         _redeObj[yr]={mix:{tot_v:tv,tot_q:tq,rank:rk}};
+       });
+       window.__AGO.MIXTR_OU={rede:_redeObj,pracas:_PR}; window.__AGO.MIXM_OU=_MM;
+     }}catch(e){ console.warn('OU mix load falhou',e); }
      run();
    })
    .catch(function(e){document.body.innerHTML='<div style="color:#E0796B;font-family:Inter,sans-serif;padding:60px;text-align:center">Não foi possível carregar o Painel.<br><small>'+(e&&e.message||"")+'</small></div>';});
