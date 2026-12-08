@@ -67,7 +67,7 @@
 
 
  <section class="tab" id="t-cal" hidden>
-   <span class="eyebrow" style="display:block;margin-bottom:6px">Mapa de Calor · comparecimento, agendamento e faturamento por horário · rede jan–ago/2026 (acumulado)</span>
+   <span class="eyebrow" id="hm-eyebrow" style="display:block;margin-bottom:6px">Mapa de Calor · comparecimento, agendamento e faturamento por horário · rede jan–ago/2026 (acumulado)</span>
    <p style="font-size:13px;color:var(--ink2);margin:0 0 12px;line-height:1.55">Onde a agenda funciona — dia × hora. Escolha a praça e a métrica; a cor mostra o desempenho. No <b>Comparecimento</b>, o número menor embaixo é quantos foram <b>agendados</b> naquele horário.</p>
    <div class="hm-ctl">
      <div class="cg"><label>Praça</label><select id="hm-pr"></select></div>
@@ -826,7 +826,7 @@ document.getElementById("cA").value=unis[0];document.getElementById("cB").value=
 /* ==== Seletor de GRUPO (Ageodonto × Oral Unic) ==== */
 (function(){
   var TABS=["rede","rank","clu","uni","cmp","mix","cap","cal","blk","capp","geo","inad","canc","score"];
-  var OU_TABS=["rede","rank","clu","uni","cmp"].concat((window.__AGO&&window.__AGO.MIXTR_OU)?["mix"]:[]).concat((window.__AGO&&window.__AGO.INAD_OU)?["inad"]:[]).concat((window.__AGO&&window.__AGO.CANC_OU)?["canc"]:[]).concat((window.__AGO&&window.__AGO.PAYM_OU)?["blk"]:[]); // abas já populadas p/ a rede Oral Unic
+  var OU_TABS=["rede","rank","clu","uni","cmp"].concat((window.__AGO&&window.__AGO.MIXTR_OU)?["mix"]:[]).concat((window.__AGO&&window.__AGO.INAD_OU)?["inad"]:[]).concat((window.__AGO&&window.__AGO.CANC_OU)?["canc"]:[]).concat((window.__AGO&&window.__AGO.PAYM_OU)?["blk"]:[]).concat((window.__AGO&&window.__AGO.HM_OU)?["cal"]:[]); // abas já populadas p/ a rede Oral Unic
   var ac=document.getElementById("agoCount");if(ac)ac.textContent=unis.length+" praças do grupo";
   function ouReady(){return !!(window.__AGO&&window.__AGO.D_OU&&window.__AGO.D_OU.length);}
   // rótulo do botão Oral Unic
@@ -855,6 +855,7 @@ document.getElementById("cA").value=unis[0];document.getElementById("cB").value=
     window.INAD=(scope==="ou"&&window.__AGO.INAD_OU)?window.__AGO.INAD_OU:window.__AGO.INAD;window.__inadSort="pct0";
     window.CANC=(scope==="ou"&&window.__AGO.CANC_OU)?window.__AGO.CANC_OU:window.__AGO.CANC;window.MONTHLY=(scope==="ou"&&window.__AGO.MONTHLY_OU)?window.__AGO.MONTHLY_OU:window.__AGO.MONTHLY;
     window.BLKPAY=(scope==="ou"&&window.__AGO.PAYM_OU)?window.__AGO.PAYM_OU:null;
+    if(window.__setHeatScope)window.__setHeatScope(scope==="ou");
   }
   function activeTab(allowed){
     var on=document.querySelector("#tabs button.on");
@@ -884,7 +885,7 @@ document.getElementById("cA").value=unis[0];document.getElementById("cB").value=
     document.querySelectorAll("#tabs button").forEach(function(b){b.hidden=(OU_TABS.indexOf(b.dataset.t)<0);});
     var at=activeTab(OU_TABS);
     TABS.forEach(function(t){var s=document.getElementById("t-"+t);if(s)s.hidden=(t!==at);});
-    if(at==="clu")clusterView();if(at==="uni")uniTrend();if(at==="cmp")cmp();if(at==="mix"&&window.mixDraw)mixDraw();if(at==="inad"&&window.inadDraw)inadDraw();if(at==="canc"&&window.cancDraw)cancDraw();if(at==="blk")blocoDraw();
+    if(at==="clu")clusterView();if(at==="uni")uniTrend();if(at==="cmp")cmp();if(at==="mix"&&window.mixDraw)mixDraw();if(at==="inad"&&window.inadDraw)inadDraw();if(at==="canc"&&window.cancDraw)cancDraw();if(at==="blk")blocoDraw();if(at==="cal")heatDraw();
   }
   document.querySelectorAll("#grp button").forEach(function(b){b.onclick=function(){
     document.querySelectorAll("#grp button").forEach(function(x){x.classList.remove("gon");});b.classList.add("gon");
@@ -1032,7 +1033,8 @@ function blocoDraw(){ _blkCap();
   document.getElementById("bk-tbody").innerHTML=rows.map(([k,v])=>'<tr><th>'+bkNm(k)+'</th><td class="bk-num">'+bkMi(bkSum(v))+'</td><td>'+bkBar(v)+'</td></tr>').join("");
 }
 /* ==== Mapa de Calor ==== */
-const HM=window.__AGO.HM; var hmMetric="comp", hmInited=false;
+var HM=window.__AGO.HM; var hmMetric="comp", hmInited=false;
+window.__setHeatScope=function(ou){HM=(ou&&window.__AGO.HM_OU)?window.__AGO.HM_OU:(window.__AGO.HM||HM); hmInited=false;};
 function hmData(){const v=document.getElementById("hm-pr").value;return v==="__rede"?HM.rede:HM.pracas[v];}
 function hmVal(c){const ag=c[0],co=c[1],fa=c[2],ef=c[3];
   if(hmMetric==="comp"){if(!ag)return{v:null};return{v:co/ag*100,disp:Math.round(co/ag*100)+"%",ag:ag};}
@@ -1043,6 +1045,7 @@ function hmCompColor(p){return p<50?"#B23A2C":p<62?"#C6642E":p<72?"#C9A856":p<82
 function hmInten(n){n=Math.max(0,Math.min(1,n));return "rgba(46,107,143,"+(0.10+n*0.86).toFixed(2)+")";}
 function hmScale(n){n=Math.max(0,Math.min(1,n));if(n<0.2)return{c:"#B23A2C",l:true};if(n<0.4)return{c:"#C6642E",l:true};if(n<0.6)return{c:"#C9A856",l:false};if(n<0.8)return{c:"#4E9E6A",l:true};return{c:"#1E7B4B",l:true};}
 function heatDraw(){ if(!hmInited){hmInit();return;}
+  (function(){var e=document.getElementById("hm-eyebrow");if(!e)return;var isOU=!!(window.__AGO.HM_OU&&HM===window.__AGO.HM_OU);e.textContent=isOU?("Mapa de Calor · comparecimento, agendamento e faturamento por horário · rede Oral Unic ("+Object.keys(HM.pracas).length+" praças) · jan–nov/2026 (acumulado)"):"Mapa de Calor · comparecimento, agendamento e faturamento por horário · rede jan–ago/2026 (acumulado)";})();
   const ds=hmData(),wd=HM.wd,hours=HM.hours; let max=0; const C={};
   wd.forEach((w,wi)=>hours.forEach(h=>{const c=ds[wi+"|"+h]; if(!c)return; const r=hmVal(c); C[wi+"|"+h]=r; if(r.v!=null&&r.v>max)max=r.v;}));
   let html='<div class="hm-cell hm-corner"></div>'+hours.map(h=>'<div class="hm-hd">'+h+'</div>').join("");
@@ -1531,10 +1534,10 @@ function mixPacDraw(){
     var code=""; blocks.forEach(function(b){code+=b.textContent+"\n;\n";});
     var s=document.createElement("script"); s.textContent=code; document.body.appendChild(s);
   }
-  fetch(SB+"/rest/v1/painel_blob?id=in.(main,ou,ou_mix,ou_inad,ou_canc,ou_paym)&select=id,data",{headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"}})
+  fetch(SB+"/rest/v1/painel_blob?id=in.(main,ou,ou_mix,ou_inad,ou_canc,ou_paym,ou_heat)&select=id,data",{headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"}})
    .then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t||r.status)});return r.json();})
    .then(function(rows){
-     var m=null,ou=null,om=null,oi=null,oc=null,op=null; (rows||[]).forEach(function(r){if(r.id==="main")m=r.data; if(r.id==="ou")ou=r.data; if(r.id==="ou_mix")om=r.data; if(r.id==="ou_inad")oi=r.data; if(r.id==="ou_canc")oc=r.data; if(r.id==="ou_paym")op=r.data;});
+     var m=null,ou=null,om=null,oi=null,oc=null,op=null,oh=null; (rows||[]).forEach(function(r){if(r.id==="main")m=r.data; if(r.id==="ou")ou=r.data; if(r.id==="ou_mix")om=r.data; if(r.id==="ou_inad")oi=r.data; if(r.id==="ou_canc")oc=r.data; if(r.id==="ou_paym")op=r.data; if(r.id==="ou_heat")oh=r.data;});
      if(!m){document.body.innerHTML='<div style="color:#F3ECDA;font-family:Inter,sans-serif;padding:60px;text-align:center">Dados do Painel ainda não carregados no banco.</div>';return;}
      window.__AGO=m;
      // rede Oral Unic (formato compacto {u:[nomes], r:[[ui,mes,fat,aval,conv,tk,ent,rec]]}) — nunca derruba o painel do grupo
@@ -1574,6 +1577,8 @@ function mixPacDraw(){
      try{ if(oc&&oc.CANC&&oc.CANC.length){ window.__AGO.CANC_OU=oc.CANC; window.__AGO.MONTHLY_OU=oc.MONTHLY||[]; } }catch(e){ console.warn('OU canc load falhou',e); }
      // Forma de pagamento Oral Unic ({pool:[8], prac:[[nome,...8]], ord:[chaves], fb}) -> PAYM_OU (aba Faturamento por Bloco)
      try{ if(op&&op.pool&&op.prac&&op.prac.length){ window.__AGO.PAYM_OU=op; } }catch(e){ console.warn('OU paym load falhou',e); }
+     // Mapa de Calor Oral Unic ({wd,hours,rede,pracas}) -> HM_OU (aba Mapa de Calor)
+     try{ if(oh&&oh.rede&&oh.pracas&&Object.keys(oh.pracas).length){ window.__AGO.HM_OU=oh; } }catch(e){ console.warn('OU heat load falhou',e); }
      run();
    })
    .catch(function(e){document.body.innerHTML='<div style="color:#E0796B;font-family:Inter,sans-serif;padding:60px;text-align:center">Não foi possível carregar o Painel.<br><small>'+(e&&e.message||"")+'</small></div>';});
