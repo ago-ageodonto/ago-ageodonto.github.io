@@ -9,6 +9,7 @@
  <nav id="grp">
    <button data-g="ago" class="gon">Clínicas Ageodonto<small id="agoCount">praças do grupo</small></button>
    <button data-g="ou">Oral Unic<small>fora Ageodonto · em breve</small></button>
+   <button data-g="vs" id="grpVs" hidden>Grupo × Rede Oral Unic<small>comparativo lado a lado</small></button>
  </nav>
  <nav class="tabs" id="tabs">
    <button data-t="rede" class="on">Rede &amp; Evolução</button>
@@ -887,9 +888,139 @@ document.getElementById("cA").value=unis[0];document.getElementById("cB").value=
     TABS.forEach(function(t){var s=document.getElementById("t-"+t);if(s)s.hidden=(t!==at);});
     if(at==="clu")clusterView();if(at==="uni")uniTrend();if(at==="cmp")cmp();if(at==="mix"&&window.mixDraw)mixDraw();if(at==="inad"&&window.inadDraw)inadDraw();if(at==="canc"&&window.cancDraw)cancDraw();if(at==="blk")blocoDraw();if(at==="cal")heatDraw();
   }
+  /* ===== 3ª aba: Grupo Ageodonto × Rede Oral Unic (comparativo) ===== */
+  (function(){var vb=document.getElementById("grpVs"); if(vb)vb.hidden=!ouReady();})();
+  // injeta a seção #t-vs uma única vez
+  (function(){
+    if(document.getElementById("t-vs"))return;
+    var host=document.getElementById("t-rede"); if(!host||!host.parentNode)return;
+    var sec=document.createElement("section"); sec.id="t-vs"; sec.hidden=true;
+    sec.innerHTML='<style>'
+      +'#t-vs .vswrap{max-width:1040px}'
+      +'#t-vs .vseyb{font:700 10.5px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin:0 0 7px}'
+      +'#t-vs h2.vsh{font:800 25px/1.08 var(--serif);letter-spacing:-.02em;color:var(--ink);margin:0 0 6px}'
+      +'#t-vs .vssub{font-size:13px;color:var(--ink2);margin:0 0 4px}'
+      +'#t-vs .vslg{display:flex;gap:16px;flex-wrap:wrap;font:700 12px/1 var(--sans);color:var(--ink2);margin:10px 0 18px}'
+      +'#t-vs .vslg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}'
+      +'#t-vs .vsgrp{font:800 12.5px/1 var(--sans);letter-spacing:.02em;text-transform:uppercase;color:var(--ou);margin:20px 0 10px;padding-bottom:6px;border-bottom:1.5px solid var(--ln)}'
+      +'#t-vs .vscards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}'
+      +'#t-vs .vscard{border:1px solid var(--ln);border-radius:14px;background:var(--pn);padding:14px 16px}'
+      +'#t-vs .vsct{font:800 14px/1.15 var(--serif);color:var(--ink);margin:0 0 11px;letter-spacing:-.01em}'
+      +'#t-vs .vsr{display:flex;align-items:center;gap:9px;margin:6px 0}'
+      +'#t-vs .vsnm{flex:0 0 72px;font:700 11px/1 var(--sans);color:var(--ink2)}'
+      +'#t-vs .vsbarw{flex:1;height:14px;background:var(--bg2,rgba(0,0,0,.05));border-radius:7px;overflow:hidden}'
+      +'#t-vs .vsbarw i{display:block;height:100%;border-radius:7px;transition:width .4s}'
+      +'#t-vs .vsval{flex:0 0 auto;min-width:74px;text-align:right;font:800 13px/1 var(--sans);color:var(--ink)}'
+      +'#t-vs .vsfoot{margin-top:11px;padding-top:9px;border-top:1px solid var(--ln);font-size:11.5px;color:var(--ink2)}'
+      +'#t-vs .vschip{font-weight:800}'
+      +'#t-vs .vsnote{font-size:11px;color:var(--ink3);margin-top:3px}'
+      +'#t-vs .vsfn{margin:22px 0 0;font-size:11px;color:var(--ink3);line-height:1.6}'
+      +'</style><div class="vswrap">'
+      +'<p class="vseyb">Benchmark · grupo vs. franquia</p>'
+      +'<h2 class="vsh">Grupo Ageodonto × Rede Oral Unic</h2>'
+      +'<p class="vssub" id="vsSub"></p>'
+      +'<div class="vslg"><span><i style="background:var(--az)"></i>Clínicas Ageodonto</span><span><i style="background:var(--ou)"></i>Rede Oral Unic (fora do grupo)</span><span style="color:var(--ink3)">✦ indicador em que a rede lidera</span></div>'
+      +'<div id="vsBody"></div>'
+      +'<p class="vsfn" id="vsFn"></p>'
+      +'</div>';
+    host.parentNode.appendChild(sec);
+  })();
+
+  function _vsMonths(){
+    var a={}; (window.__AGO.D||[]).forEach(function(d){if(/^2026/.test(d.mes))a[d.mes]=1;});
+    var b={}; (window.__AGO.D_OU||[]).forEach(function(d){b[d.mes]=1;});
+    var out=[]; Object.keys(a).forEach(function(m){if(b[m])out.push(m);}); out.sort(); return out;
+  }
+  function _vsScope(isO, months){
+    var Darr=isO?(window.__AGO.D_OU||[]):(window.__AGO.D||[]);
+    var mset={}; months.forEach(function(m){mset[m]=1;});
+    var fat=0,av=0,avc=0,efc=0,fatc=0,nm={};
+    Darr.forEach(function(d){ if(!mset[d.mes])return; fat+=d.fat||0; nm[d.nome]=1;
+      if(d.aval!=null)av+=d.aval;
+      if(d.conv!=null&&d.aval!=null){var ef=Math.round(d.aval*d.conv/100); avc+=d.aval; efc+=ef; fatc+=d.fat||0;} });
+    var npr=Object.keys(nm).length;
+    // %boleto (acumulado 2026)
+    var pctBol=null;
+    if(isO){var P=window.__AGO.PAYM_OU; if(P&&P.pool){var t=P.pool.reduce(function(s,x){return s+(x||0);},0); pctBol=t?100*(P.pool[0]||0)/t:null;}}
+    else{var PA=window.__AGO.PAYM||{},sb=0,st=0; Object.keys(PA).forEach(function(n){var o=PA[n]||{}; Object.keys(o).forEach(function(k){var s=(o[k]||[]).reduce(function(a,b){return a+(b||0);},0); st+=s; if(k==="bol")sb+=s;});}); pctBol=st?100*sb/st:null;}
+    // inadimplência: % nunca pagou 1ª parcela (média ponderada por nº de fichas)
+    var INAD=isO?window.__AGO.INAD_OU:window.__AGO.INAD, pctNunca=null;
+    if(INAD&&INAD.length){var sw=0,sv=0; INAD.forEach(function(r){var w=r[1]||0; if(r[2]!=null){sw+=w; sv+=w*r[2];}}); pctNunca=sw?sv/sw:null;}
+    // cancelamento 2026 = Σcanc/(Σcanc+Σbase)
+    var CANC=isO?window.__AGO.CANC_OU:window.__AGO.CANC, canc=null;
+    if(CANC&&CANC.length){var sc=0,sbb=0; CANC.forEach(function(r){if((r[7]+r[8])>0&&r[8]>0){sc+=r[7]; sbb+=r[8];}}); canc=(sc+sbb)?100*sc/(sc+sbb):null;}
+    // comparecimento (agendado→compareceu) do mapa de calor
+    var HM=isO?window.__AGO.HM_OU:window.__AGO.HM, comp=null;
+    if(HM&&HM.rede){var ag=0,co=0; Object.keys(HM.rede).forEach(function(k){var c=HM.rede[k]; ag+=c[0]||0; co+=c[1]||0;}); comp=ag?100*co/ag:null;}
+    // mix % Reabilitação 2026
+    var MX=isO?window.__AGO.MIXTR_OU:window.__AGO.MIXTR, pctReab=null;
+    if(MX&&MX.rede&&MX.rede["2026"]&&MX.rede["2026"].mix){var m=MX.rede["2026"].mix,rv=0; m.rank.forEach(function(c){var b=/harmoniz|bichectom/i.test(c.n)?"H":(/alinhad|invisalign/i.test(c.n)?"A":c.g); if(b==="Reabilitação")rv+=c.v;}); pctReab=m.tot_v?100*rv/m.tot_v:null;}
+    return {npr:npr,fat:fat,fatpr:npr?fat/npr:null,av:av,avpr:npr?av/npr:null,conv:conv_(avc,efc),ticket:efc?fatc/efc:null,pctBol:pctBol,pctNunca:pctNunca,canc:canc,comp:comp,pctReab:pctReab};
+  }
+  function conv_(avc,efc){return avc?100*efc/avc:null;}
+  function vsDraw(){
+    if(!ouReady())return;
+    var months=_vsMonths();
+    var A=_vsScope(false,months), O=_vsScope(true,months);
+    var pml=months.length?(mlab(months[0])+"–"+mlab(months[months.length-1])+"/2026"):"2026";
+    var subEl=document.getElementById("vsSub");
+    if(subEl)subEl.innerHTML="Mesmos indicadores do painel, lado a lado · <b>"+A.npr+" clínicas Ageodonto</b> × <b style=\"color:var(--ou)\">"+O.npr+" praças Oral Unic</b> · faturamento/avaliações no período comum <b>"+pml+"</b>.";
+    var _pct=function(v){return v==null?"—":v.toFixed(1)+"%";};
+    var _pct0=function(v){return v==null?"—":Math.round(v)+"%";};
+    var _num=function(v){return v==null?"—":Math.round(v).toLocaleString("pt-BR");};
+    function card(title,a,o,fmt,higher,note){
+      var mx=Math.max(a||0,o||0)||1;
+      function row(lb,val,col,lead){var w=(val==null?0:Math.max(0,val)/mx*100).toFixed(1);
+        return '<div class="vsr"><span class="vsnm">'+lb+'</span><span class="vsbarw"><i style="width:'+w+'%;background:'+col+'"></i></span><b class="vsval">'+fmt(val)+(lead?' <span style="color:var(--ou)">✦</span>':'')+'</b></div>';}
+      var la=false,lo=false,verdict='',vcol='var(--ink3)';
+      if(a!=null&&o!=null&&a!==o){ var agoBetter=higher?(a>o):(a<o); la=!higher?false:(a>o); lo=higher?(o>a):(o<a);
+        var diff=Math.abs(a-o)/((Math.abs(a)+Math.abs(o))/2||1)*100;
+        var who=agoBetter?"Ageodonto":"Oral Unic"; vcol=agoBetter?"var(--az2,#b8860b)":"var(--ou)";
+        verdict='<span class="vschip" style="color:'+vcol+'">'+who+'</span> à frente · '+diff.toFixed(0)+'% de diferença'+(higher?'':' (quanto menor, melhor)');
+      } else if(a!=null&&o!=null){verdict='empate técnico';}
+      return '<div class="vscard"><div class="vsct">'+title+'</div>'
+        +row("Ageodonto",a,"var(--az)",false)
+        +row("Oral Unic",o,"var(--ou)",lo)
+        +'<div class="vsfoot">'+verdict+(note?'<div class="vsnote">'+note+'</div>':'')+'</div></div>';
+    }
+    var H='';
+    H+='<div class="vsgrp">Escala</div><div class="vscards">';
+    H+=card("Praças na análise",A.npr,O.npr,_num,true);
+    H+=card("Faturamento · "+pml,A.fat,O.fat,mi,true,"Soma do faturamento no período comum.");
+    H+=card("Faturamento médio / praça",A.fatpr,O.fatpr,mi,true,"Normaliza a diferença de tamanho das duas redes.");
+    H+=card("Avaliações · "+pml,A.av,O.av,_num,true);
+    H+=card("Avaliações médias / praça",A.avpr,O.avpr,_num,true);
+    H+='</div>';
+    H+='<div class="vsgrp">Eficiência comercial</div><div class="vscards">';
+    H+=card("Conversão (avaliação → fechou)",A.conv,O.conv,_pct0,true,"Fechamentos ÷ avaliações no período comum.");
+    H+=card("Ticket médio",A.ticket,O.ticket,brl,true);
+    H+=card("Comparecimento (agendado → veio)",A.comp,O.comp,_pct0,true,"Do Mapa de Calor · Ageodonto jan–ago, Oral Unic jan–nov/2026.");
+    H+='</div>';
+    H+='<div class="vsgrp">Risco financeiro</div><div class="vscards">';
+    H+=card("Faturamento em boleto",A.pctBol,O.pctBol,_pct,false,"% do faturamento bruto acumulado 2026 em boleto.");
+    H+=card("Nunca pagou a 1ª parcela",A.pctNunca,O.pctNunca,_pct,false,"Carteira de boletos · média ponderada por nº de fichas.");
+    H+=card("Taxa de cancelamento 2026",A.canc,O.canc,_pct,false);
+    H+='</div>';
+    H+='<div class="vsgrp">Mix de tratamentos</div><div class="vscards">';
+    H+=card("Peso da Reabilitação (2026)",A.pctReab,O.pctReab,_pct,true,"% do faturamento vindo de Reabilitação (protocolo, próteses, implantes).");
+    H+='</div>';
+    document.getElementById("vsBody").innerHTML=H;
+    var fn=document.getElementById("vsFn");
+    if(fn)fn.innerHTML="<b>Leitura:</b> escala e risco financeiro usam a rede Oral Unic fora do grupo ("+O.npr+" praças) vista pela conta master do Giga. Faturamento, avaliações, conversão e ticket são do período comum (<b>"+pml+"</b>) para ser maçã-com-maçã; forma de pagamento e mix são o acumulado 2026; inadimplência é a carteira de boletos; comparecimento vem do Mapa de Calor (janelas anotadas em cada card). ✦ marca onde a rede Oral Unic sai na frente.";
+  }
+  function showVs(){
+    if(!ouReady()){showAgo();return;}
+    setScope("ago"); // mantém os globais do grupo coerentes
+    document.getElementById("tabs").hidden=true;
+    document.getElementById("t-ou").hidden=true;
+    TABS.forEach(function(t){var s=document.getElementById("t-"+t);if(s)s.hidden=true;});
+    var tv=document.getElementById("t-vs"); if(tv)tv.hidden=false;
+    vsDraw();
+  }
   document.querySelectorAll("#grp button").forEach(function(b){b.onclick=function(){
     document.querySelectorAll("#grp button").forEach(function(x){x.classList.remove("gon");});b.classList.add("gon");
-    if(b.dataset.g==="ou")showOu();else showAgo();
+    var tv=document.getElementById("t-vs"); if(tv&&b.dataset.g!=="vs")tv.hidden=true;
+    if(b.dataset.g==="vs")showVs();else if(b.dataset.g==="ou")showOu();else showAgo();
   };});
 })();
 
