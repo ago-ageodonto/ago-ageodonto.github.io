@@ -1672,16 +1672,20 @@ var topIdx=order.slice(0,8);
 var PAL=['#E9C25A','#46C6D6','#E0796B','#B58BE6','#5CC98A','#E7A13D','#7FB2E8','#D98DB7'];
 var OUTC='#6B6145';
 var colorOf={}; topIdx.forEach(function(ci,i){colorOf[ci]=PAL[i];});
+var REDE_K='\u0001';
+var _rl={}; NAMES.forEach(function(n){P[n].L.forEach(function(l){var k=l[0]+REDE_K+l[1];_rl[k]=(_rl[k]||0)+l[2];});});
+var REDE={t:redeTotal, c:redeCat.slice(), p:null, L:Object.keys(_rl).map(function(k){var i=k.indexOf(REDE_K);return [parseInt(k.slice(0,i),10), k.slice(i+1), _rl[k]];}).sort(function(a,b){return b[2]-a[2];})};
+function getP(n){return n==='__REDE__'?REDE:P[n];}
 function fmt(n){return Math.round(n).toLocaleString('pt-BR');}
 function brl(n){return 'R$ '+fmt(n);}
 function mi(n){return 'R$ '+(n/1e6).toFixed(2).replace('.',',')+' mi';}
 function pc(n){return (n*100).toFixed(1).replace('.',',')+'%';}
-var SEL = NAMES.indexOf('Dourados')>=0?'Dourados':NAMES[0];
+var SEL = '__REDE__';
 window.__despdSel=SEL;
 var SORTB='total';
 
 function catBars(n){
-  var p=P[n], tot=p.t||1;
+  var p=getP(n), tot=p.t||1;
   var arr=p.c.map(function(v,i){return [i,v];}).filter(function(x){return x[1]>0;}).sort(function(a,b){return b[1]-a[1];});
   var max=arr.length?arr[0][1]:1;
   return arr.map(function(x){
@@ -1697,7 +1701,7 @@ function catBars(n){
 }
 
 function lineRows(n){
-  var p=P[n], tot=p.t||1;
+  var p=getP(n), tot=p.t||1;
   return p.L.map(function(l){
     return '<tr>'
       +'<td style="padding:6px 8px;font-size:11.5px;color:var(--ink3);white-space:nowrap">'+CATS[l[0]]+'</td>'
@@ -1744,11 +1748,12 @@ function legend(){
 
 window.despdDraw=function(){
   var box=document.getElementById('despdBox'); if(!box) return;
-  var cur=window.__despdSel||SEL; if(!P[cur]){cur=SEL;window.__despdSel=cur;}
-  var p=P[cur], tot=p.t||1;
+  var cur=window.__despdSel||SEL; if(cur!=='__REDE__'&&!P[cur]){cur=SEL;window.__despdSel=cur;}
+  var isRede=(cur==='__REDE__'); var curLabel=isRede?('Rede · '+NAMES.length+' praças'):cur;
+  var p=getP(cur), tot=p.t||1;
   var nActive=p.c.filter(function(v){return v>0;}).length;
   var topc=p.c.map(function(v,i){return [i,v];}).sort(function(a,b){return b[1]-a[1];})[0];
-  var opts=NAMES.map(function(n){return '<option value="'+n+'"'+(n===cur?' selected':'')+'>'+n+(P[n].p?' ·'+P[n].p:'')+'</option>';}).join('');
+  var opts='<option value="__REDE__"'+(isRede?' selected':'')+'>▸ Rede · todas as '+NAMES.length+' praças (bruto)</option>'+NAMES.map(function(n){return '<option value="'+n+'"'+(n===cur?' selected':'')+'>'+n+(P[n].p?' ·'+P[n].p:'')+'</option>';}).join('');
   var th='padding:7px 8px;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink3);text-align:left;border-bottom:1px solid var(--ln)';
   var th2='padding:7px 8px;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink3);border-bottom:1px solid var(--ln)';
   function kpi(lab,val,sub,col){return '<div style="flex:1;min-width:160px;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:14px 16px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);margin-bottom:6px">'+lab+'</div><div style="font:800 22px var(--sans);color:'+(col||'var(--ink)')+';font-variant-numeric:tabular-nums">'+val+'</div><div style="font-size:11.5px;color:var(--ink2);margin-top:3px">'+sub+'</div></div>';}
@@ -1757,12 +1762,12 @@ window.despdDraw=function(){
   H+='<p style="font-size:13px;color:var(--ink2);margin:0 0 14px;line-height:1.55">A <b style="color:var(--ou)">Clusterização</b> traz a despesa bruta por setor; aqui você abre <b>linha a linha</b> cada praça — categoria, despesa e % do total — e compara a composição das '+NAMES.length+' lado a lado. Fonte: Giga · Despesa Clínica detalhada ('+PER+'). <b>São Joaquim</b> abriu em mar/26 (acumulado mar–nov).</p>';
   H+='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><span style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3)">Praça</span><select id="despdSelEl" style="background:var(--pn);color:var(--ink);border:1px solid var(--ln);border-radius:8px;padding:8px 12px;font:600 13px var(--sans);min-width:230px">'+opts+'</select></div>';
   H+='<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px">';
-  H+=kpi('Despesa total · '+cur, mi(p.t), (p.p?('acumulado '+p.p):'acumulado '+PER), 'var(--ou)');
+  H+=kpi('Despesa total · '+curLabel, mi(p.t), (isRede?('acumulado '+PER+' · S.Joaquim mar–nov'):(p.p?('acumulado '+p.p):'acumulado '+PER)), 'var(--ou)');
   H+=kpi('Maior gasto', CATS[topc[0]], brl(topc[1])+' · '+pc(topc[1]/tot)+' do total');
   H+=kpi('Categorias ativas', String(nActive), p.L.length+' linhas de despesa');
   H+='</div>';
   H+='<div style="background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:16px;margin:14px 0"><div style="font-family:var(--serif);font-size:14px;color:var(--ou);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px">Composição por categoria — maior volume de gastos</div>'+catBars(cur)+'</div>';
-  H+='<div style="background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:16px;margin:14px 0"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px"><div style="font-family:var(--serif);font-size:14px;color:var(--ou);text-transform:uppercase;letter-spacing:.05em">Detalhe linha a linha — '+cur+'</div><input id="despdFind" placeholder="filtrar despesa…" style="background:var(--pg);color:var(--ink);border:1px solid var(--ln);border-radius:7px;padding:6px 10px;font:500 12px var(--sans);width:190px"></div>';
+  H+='<div style="background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:16px;margin:14px 0"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px"><div style="font-family:var(--serif);font-size:14px;color:var(--ou);text-transform:uppercase;letter-spacing:.05em">Detalhe linha a linha — '+curLabel+'</div><input id="despdFind" placeholder="filtrar despesa…" style="background:var(--pg);color:var(--ink);border:1px solid var(--ln);border-radius:7px;padding:6px 10px;font:500 12px var(--sans);width:190px"></div>';
   H+='<div class="tblwrap" style="max-height:470px;overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+th+'">Categoria</th><th style="'+th+'">Despesa</th><th style="'+th+';text-align:right">Valor</th><th style="'+th+';text-align:right">% total</th></tr></thead><tbody id="despdLines">'+lineRows(cur)+'</tbody></table></div></div>';
   H+='<div style="background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:16px;margin:14px 0"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div style="font-family:var(--serif);font-size:14px;color:var(--ou);text-transform:uppercase;letter-spacing:.05em">Comparativo bruto — as '+NAMES.length+' praças</div><div style="display:flex;gap:6px"><button class="despdSort" data-s="total" style="font:600 11.5px var(--sans);padding:5px 11px;border-radius:7px;border:1px solid var(--ln);background:'+(SORTB==='total'?'var(--ou)':'transparent')+';color:'+(SORTB==='total'?'#1a1206':'var(--ink2)')+';cursor:pointer">por total</button><button class="despdSort" data-s="az" style="font:600 11.5px var(--sans);padding:5px 11px;border-radius:7px;border:1px solid var(--ln);background:'+(SORTB==='az'?'var(--ou)':'transparent')+';color:'+(SORTB==='az'?'#1a1206':'var(--ink2)')+';cursor:pointer">A–Z</button></div></div>';
   H+=legend();
