@@ -599,6 +599,20 @@ var DCAT=window.__AGO.DCAT;
 var DCATM=window.__AGO.DCATM;
 var CLURUB="_geral";
 var CLUCANCYR="2025";
+var CLUMETRIC="fat";
+var CLUMETRICS=[
+ {k:"fat",   lab:"Faturamento",    dir:1, val:function(o){return o.nf?o.allfat/o.nf:null;}, bands:[300000,400000,500000,600000,700000,800000,900000,1000000], blab:["\u2264 R$ 300K","R$ 300\u2013400K","R$ 400\u2013500K","R$ 500\u2013600K","R$ 600\u2013700K","R$ 700\u2013800K","R$ 800\u2013900K","R$ 900K\u20131 mi","> R$ 1 mi"]},
+ {k:"aval",  lab:"Avalia\u00e7\u00f5es/m\u00eas", dir:1, val:function(o){return o.nav?o.av/o.nav:null;}, bands:[50,80,100,130,160], blab:["\u2264 50","50\u201380","80\u2013100","100\u2013130","130\u2013160","> 160"]},
+ {k:"conv",  lab:"Convers\u00e3o",      dir:1, val:function(o){return o.cva?o.cvw/o.cva:null;}, bands:[35,45,55,65,75], blab:["\u2264 35%","35\u201345%","45\u201355%","55\u201365%","65\u201375%","> 75%"]},
+ {k:"ticket",lab:"Ticket m\u00e9dio",   dir:1, val:function(o){return o.ef?o.fatEf/o.ef:null;}, bands:[5000,7000,9000,11000,13000], blab:["\u2264 R$ 5K","R$ 5\u20137K","R$ 7\u20139K","R$ 9\u201311K","R$ 11\u201313K","> R$ 13K"]},
+ {k:"margem",lab:"Margem de lucro", dir:1, val:function(o){return o.fatL?100*o.luc/o.fatL:null;}, bands:[0,5,10,15,20], blab:["Preju\u00edzo","0\u20135%","5\u201310%","10\u201315%","15\u201320%","> 20%"]},
+ {k:"resg",  lab:"Resgate %",       dir:1, val:function(o){return o.fatR?100*o.rsg/o.fatR:null;}, bands:[5,10,15,20], blab:["\u2264 5%","5\u201310%","10\u201315%","15\u201320%","> 20%"]},
+ {k:"recom", lab:"Recompra %",      dir:1, val:function(o){return o.fatRc?100*o.rec/o.fatRc:null;}, bands:[2,4,6,8], blab:["\u2264 2%","2\u20134%","4\u20136%","6\u20138%","> 8%"]},
+ {k:"entr",  lab:"Entrada/Fat",     dir:1, val:function(o){return o.fe?100*o.e/o.fe:null;}, bands:[15,20,25,30], blab:["\u2264 15%","15\u201320%","20\u201325%","25\u201330%","> 30%"]},
+ {k:"canc",  lab:"Cancelamento",    dir:-1,val:function(o){return (o.cnc+o.cbr)?100*o.cnc/(o.cnc+o.cbr):null;}, bands:[10,20,30,40], blab:["\u2264 10%","10\u201320%","20\u201330%","30\u201340%","> 40%"]},
+ {k:"inad",  lab:"Inadimpl\u00eancia",   dir:-1,val:function(o){return o.nin?o.inn/o.nin:null;}, bands:[10,15,20,25], blab:["\u2264 10%","10\u201315%","15\u201320%","20\u201325%","> 25%"]}
+];
+function cluMetric(m){CLUMETRIC=m;clusterView();}
 function cluRub(r){CLURUB=r;clusterView();}
 function cluCancYr(y){CLUCANCYR=y;clusterView();}
 var CLUFROM=null,CLUTO=null,CLUEXCL={};
@@ -614,7 +628,7 @@ function clusterView(){
   var by={};
   D.forEach(function(d){
     if(!MWs[d.mes]||CLUEXCL[d.nome])return;
-    var o=by[d.nome]||(by[d.nome]={allfat:0,nf:0,fe:0,e:0,ff:0,f:0,ef:0,fatEf:0,dsp:0,nd:0,luc:0,fatL:0,av:0,nav:0,inn:0,nin:0,rsg:0,nr:0,fatR:0,rec:0,nrc:0,fatRc:0});
+    var o=by[d.nome]||(by[d.nome]={allfat:0,nf:0,fe:0,e:0,ff:0,f:0,ef:0,fatEf:0,dsp:0,nd:0,luc:0,fatL:0,av:0,nav:0,inn:0,nin:0,rsg:0,nr:0,fatR:0,rec:0,nrc:0,fatRc:0,cvw:0,cva:0});
     if(typeof d.fat==="number"&&d.fat){o.allfat+=d.fat;o.nf++;
       if(typeof d.entrada==="number"){o.fe+=d.fat;o.e+=d.entrada;}
       if(typeof d.fluxo==="number"){o.ff+=d.fat;o.f+=d.fluxo;}
@@ -623,16 +637,18 @@ function clusterView(){
     if(typeof d.despesa==="number"){o.dsp+=d.despesa;o.nd++;}
     if(typeof d.lucro==="number"){o.luc+=d.lucro;o.fatL+=(d.fat||0);}
     if(typeof d.aval==="number"){o.av+=d.aval;o.nav++;}
+    if(typeof d.conv==="number"&&typeof d.aval==="number"){o.cvw+=d.conv*d.aval;o.cva+=d.aval;}
     if(typeof d.inadimp==="number"){o.inn+=d.inadimp;o.nin++;}
     if(typeof d.resgate==="number"){o.rsg+=d.resgate;o.nr++;if(typeof d.fat==="number"&&d.fat)o.fatR+=d.fat;}
     if(typeof d.recompra==="number"){o.rec+=d.recompra;o.nrc++;if(typeof d.fat==="number"&&d.fat)o.fatRc+=d.fat;}
   });
   var _cyi={"2023":1,"2024":3,"2025":5,"2026":7}[CLUCANCYR]||5;
   var CANCMAP={};(window.CANC||[]).forEach(function(r){var nm=r[0]==="Caçador OU"?"Caçador (Oral Unic)":r[0];CANCMAP[nm]=[r[_cyi],r[_cyi+1]];});
-  function band(fm){return fm<=300000?0:fm<=400000?1:fm<=500000?2:fm<=600000?3:fm<=700000?4:fm<=800000?5:fm<=900000?6:fm<=1000000?7:8;}
-  var LAB=["≤ R$ 300K","R$ 300–400K","R$ 400–500K","R$ 500–600K","R$ 600–700K","R$ 700–800K","R$ 800–900K","R$ 900K–1 mi","> R$ 1 mi"];
-  var cl=[[],[],[],[],[],[],[],[],[]];
-  Object.keys(by).forEach(function(n){var o=by[n];if(!o.nf)return;o.nome=n;o.fatmed=o.allfat/o.nf;var cm=CANCMAP[n];o.cnc=cm?cm[0]:0;o.cbr=cm?cm[1]:0;cl[band(o.fatmed)].push(o);});
+  var MET=CLUMETRICS.filter(function(m){return m.k===CLUMETRIC;})[0]||CLUMETRICS[0];
+  function mBandIdx(mv){var ths=MET.bands,i=0;while(i<ths.length&&mv>ths[i])i++;return i;}
+  var LAB=MET.blab;
+  var cl=LAB.map(function(){return [];}),cluNoData=[];
+  Object.keys(by).forEach(function(n){var o=by[n];if(!o.nf)return;o.nome=n;o.fatmed=o.allfat/o.nf;var cm=CANCMAP[n];o.cnc=cm?cm[0]:0;o.cbr=cm?cm[1]:0;var mv=MET.val(o);if(mv==null){cluNoData.push(o);return;}o.mv=mv;cl[mBandIdx(mv)].push(o);});
   function A(arr,f){return arr.reduce(function(s,o){return s+f(o);},0);}
   function cells(o,pd){var P='text-align:right;padding:'+(pd||"9px 8px")+';font-variant-numeric:tabular-nums';var fm=o.nf?o.allfat/o.nf:0;
     return '<td style="'+P+'">'+brl(fm)+'</td>'
@@ -647,11 +663,12 @@ function clusterView(){
       +'<td style="'+P+'">'+(o.nd?brl(o.dsp/o.nd):"—")+'</td>'
       +'<td style="'+P+'">'+(o.fatL?(100*o.luc/o.fatL).toFixed(1)+"%":"—")+'</td>'
       +'<td style="'+P+'">'+(o.nav?Math.round(o.av/o.nav):"—")+'</td>'
+      +'<td style="'+P+'">'+(o.cva?Math.round(o.cvw/o.cva)+"%":"—")+'</td>'
       +'<td style="'+P+'">'+(o.nin?(o.inn/o.nin).toFixed(1)+"%":"—")+'</td>';}
   var GRP={"grp:Impostos":["Impostos Sobre Lucro","Impostos Sobre Venda","Impostos Retidos Sobre Serviços Tomados"]};function rubM(name){var mems=(CLURUB.indexOf("grp:")===0)?(GRP[CLURUB]||[]):[CLURUB];var t=0,found=false;for(var gi=0;gi<mems.length;gi++){var s=DCATM[name]&&DCATM[name][mems[gi]];if(!s)continue;var tt=0,n=0;MW.forEach(function(m){if(s[m]!=null){tt+=s[m];n++;}});if(n){t+=tt/n;found=true;}}return found?t:null;}
   var _pl=mlab(MW[0])+"/"+MW[0].slice(2,4)+" a "+mlab(MW[MW.length-1])+"/"+MW[MW.length-1].slice(2,4);
-  var H='<span class="eyebrow" style="display:block;margin-bottom:6px">Clusterização por faixa de faturamento · '+_pl+'</span>';
-  H+='<p style="font-size:13px;color:var(--ink-2);margin:0 0 12px;line-height:1.5"><b>Clique numa faixa</b> para abrir as unidades e comparar. Ajuste o <b>período</b> abaixo; use o <b>×</b> ao lado de uma unidade para excluí-la da análise.</p>';
+  var H='<span class="eyebrow" style="display:block;margin-bottom:6px">Clusterização por '+MET.lab+(MET.dir<0?' (menor = melhor)':'')+' · '+_pl+'</span>';
+  H+='<p style="font-size:13px;color:var(--ink-2);margin:0 0 12px;line-height:1.5"><b>Agrupe por qualquer indicador comercial</b> nos botões dourados abaixo. <b>Clique numa faixa</b> para abrir as unidades e comparar. Ajuste o <b>período</b>; use o <b>×</b> ao lado de uma unidade para excluí-la.</p>';
   function _opt(sel){return MONTHS.map(function(m,i){return '<option value="'+i+'"'+(i===sel?" selected":"")+'>'+mlab(m)+"/"+m.slice(2,4)+"</option>";}).join("");}
   H+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px;font-size:12px;color:var(--ink-2)"><b>Período:</b><select id="cluF" onchange="cluPeriod(this.value,document.getElementById(\'cluT\').value)" style="padding:5px 8px;border:1px solid var(--line);border-radius:7px;font-family:inherit;font-size:12px">'+_opt(CLUFROM)+'</select>a<select id="cluT" onchange="cluPeriod(document.getElementById(\'cluF\').value,this.value)" style="padding:5px 8px;border:1px solid var(--line);border-radius:7px;font-family:inherit;font-size:12px">'+_opt(CLUTO)+"</select>";
   H+=' <b style="margin-left:10px">Cancelamento:</b> <select onchange="cluCancYr(this.value)" style="padding:5px 8px;border:1px solid var(--line);border-radius:7px;font-family:inherit;font-size:12px">'+["2023","2024","2025","2026"].map(function(y){return '<option'+(y===CLUCANCYR?" selected":"")+'>'+y+'</option>';}).join("")+'</select>';
@@ -660,28 +677,29 @@ function clusterView(){
   var _ex=Object.keys(CLUEXCL);
   if(_ex.length){H+='<span style="margin-left:8px;color:var(--ink-3)">Excluídas:</span> '+_ex.map(function(n){return '<span style="background:color-mix(in srgb,#b23a2c 10%,transparent);border:1px solid var(--line);border-radius:14px;padding:2px 4px 2px 9px;margin-right:5px;font-size:11px">'+n+' <b onclick="cluRestore(\''+n.replace(/'/g,"\\'")+'\')" title="restaurar" style="cursor:pointer;color:var(--azul)">×</b></span>';}).join("")+'<button onclick="cluResetExcl()" style="border:1px solid var(--line);background:transparent;color:var(--ink-2);padding:3px 9px;font-size:11px;border-radius:7px;cursor:pointer;font-family:inherit">restaurar todas</button>';}
   H+="</div>";
+  H+='<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px"><b style="font-size:12px;color:var(--ink-2);margin-right:2px">Agrupar por:</b>'+CLUMETRICS.map(function(m){var on=CLUMETRIC===m.k;return '<button onclick="cluMetric(\''+m.k+'\')" style="border:1px solid '+(on?"var(--ouro)":"var(--line)")+';background:'+(on?"var(--ouro)":"transparent")+';color:'+(on?"#1a1206":"var(--ink-2)")+';padding:5px 11px;font-size:12px;font-weight:700;border-radius:8px;cursor:pointer;font-family:inherit">'+m.lab+(m.dir<0?" \u2193":"")+'</button>';}).join('')+'</div>';
   var RUBS=[["_geral","Visão geral"],["Dentistas","Dentistas"],["Avaliador","Avaliador"],["Dental","Dental"],["Laboratório Externo","Lab. Externo"],["Laboratório Interno","Lab. Interno"],["Implantes e Componentes","Implantes"],["Folha De Pagamento","Folha"],["Ocupação","Aluguel"],["Franqueadora","Franqueadora"],["Investimento Em Mídias Online","Mídia Online"],["Investimento Em Mídias Offline","Mídia Off"],["grp:Impostos","Impostos"]];
   H+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px">'+RUBS.map(function(r){var on=CLURUB===r[0];return '<button onclick="cluRub(\''+r[0]+'\')" style="border:1px solid '+(on?"var(--azul)":"var(--line)")+';background:'+(on?"var(--azul)":"transparent")+';color:'+(on?"#fff":"var(--ink-2)")+';padding:5px 11px;font-size:12px;font-weight:700;border-radius:8px;cursor:pointer;font-family:inherit">'+r[1]+'</button>';}).join('')+'</div>';
   function thr(arr){return '<div class="tblwrap"><table class="frz" style="width:100%;border-collapse:collapse"><thead><tr>'+arr.map(function(h,i){return '<th style="text-align:'+(i<1?"left":"right")+';padding:9px 8px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#fff;background:#241C10">'+h+'</th>';}).join('')+'</tr></thead><tbody>';}
   if(CLURUB==="_geral"){
-  var TH=["Faixa","Un.","Fat. médio","Cancel. "+CLUCANCYR,"Entrada/Fat","Ticket","Resgate %","Resgate méd","Recompra %","Recompra méd","Fluxo/Fat","Despesa méd","Margem","Aval/mês","Inadimpl."];
+  var TH=["Faixa","Un.","Fat. médio","Cancel. "+CLUCANCYR,"Entrada/Fat","Ticket","Resgate %","Resgate méd","Recompra %","Recompra méd","Fluxo/Fat","Despesa méd","Margem","Aval/mês","Conv.","Inadimpl."];
   H+='<p style="font-size:12px;color:var(--ink3);margin:-4px 0 10px;line-height:1.5"><b>Resgate 30+</b>: contrato fechado &gt;30 dias após a avaliação. <b>Resgate %</b> = resgate ÷ faturamento · <b>Resgate méd</b> = valor médio por praça/mês. <b>Recompra</b> = recompra de tratamento do mesmo paciente.</p>';
   H+=thr(TH);
   cl.forEach(function(arr,i){
     if(!arr.length)return;
-    var B={};["allfat","nf","fe","e","ff","f","ef","fatEf","dsp","nd","luc","fatL","av","nav","inn","nin","rsg","nr","fatR","rec","nrc","fatRc","cnc","cbr"].forEach(function(k){B[k]=A(arr,function(o){return o[k];});});
+    var B={};["allfat","nf","fe","e","ff","f","ef","fatEf","dsp","nd","luc","fatL","av","nav","inn","nin","rsg","nr","fatR","rec","nrc","fatRc","cnc","cbr","cvw","cva"].forEach(function(k){B[k]=A(arr,function(o){return o[k];});});
     H+='<tr onclick="cluToggle('+i+')" style="cursor:pointer;background:color-mix(in srgb,var(--azul) 6%,transparent)">'
       +'<td style="text-align:left;padding:11px 8px;font-weight:800"><span id="cluarr'+i+'" style="color:var(--azul);margin-right:6px">▸</span>'+LAB[i]+'</td>'
       +'<td style="text-align:right;padding:11px 8px;color:var(--ink-2)">'+arr.length+'</td>'
       +cells(B,"11px 8px")+'</tr>';
-    arr.slice().sort((a,b)=>b.fatmed-a.fatmed).forEach(function(o){
+    arr.slice().sort(function(a,b){return (b.mv-a.mv)*MET.dir;}).forEach(function(o){
       H+='<tr class="cg'+i+'" style="display:none;border-bottom:1px solid var(--line)">'
         +'<td style="text-align:left;padding:8px 8px 8px 28px;font-size:12.5px;color:var(--ink)">'+o.nome+' <span onclick="cluExcl(\''+o.nome.replace(/'/g,"\\'")+'\')" title="Excluir da análise" style="cursor:pointer;color:var(--ink-3);font-weight:700;margin-left:6px">×</span></td>'
         +'<td></td>'+cells(o)+'</tr>';
     });
   });
   var ALLg=[].concat.apply([],cl);
-  var BA={};["allfat","nf","fe","e","ff","f","ef","fatEf","dsp","nd","luc","fatL","av","nav","inn","nin","rsg","nr","fatR","rec","nrc","fatRc","cnc","cbr"].forEach(function(k){BA[k]=A(ALLg,function(o){return o[k];});});
+  var BA={};["allfat","nf","fe","e","ff","f","ef","fatEf","dsp","nd","luc","fatL","av","nav","inn","nin","rsg","nr","fatR","rec","nrc","fatRc","cnc","cbr","cvw","cva"].forEach(function(k){BA[k]=A(ALLg,function(o){return o[k];});});
   H+='<tr style="border-top:2px solid var(--ink);background:color-mix(in srgb,var(--azul) 13%,transparent)">'
     +'<td style="text-align:left;padding:11px 8px;font-weight:800">REDE — todas</td>'
     +'<td style="text-align:right;padding:11px 8px;font-weight:800">'+ALLg.length+'</td>'
@@ -732,7 +750,7 @@ function clusterView(){
   H+='</tbody></table></div>';
   }
   var _tuni=cl.reduce(function(s,a){return s+a.length;},0);
-  H+='<p style="font-size:11.5px;color:var(--ink-3);margin:10px 0 0">Base: <b>'+_pl+'</b> · '+_tuni+' unidades com faturamento no período'+(Object.keys(CLUEXCL).length?' (fora as '+Object.keys(CLUEXCL).length+' excluídas)':'')+'. Unidades sem faturamento no período ou fora da rede não entram na clusterização por faixa.</p>';
+  H+='<p style="font-size:11.5px;color:var(--ink-3);margin:10px 0 0">Base: <b>'+_pl+'</b> · '+_tuni+' unidades agrupadas por <b>'+MET.lab+'</b>'+(Object.keys(CLUEXCL).length?' (fora as '+Object.keys(CLUEXCL).length+' excluídas)':'')+(cluNoData&&cluNoData.length?' · '+cluNoData.length+' sem dado de '+MET.lab+' no período ('+cluNoData.map(function(o){return o.nome;}).sort().join(', ')+')':'')+'. Unidades sem faturamento no período ou fora da rede não entram na clusterização.</p>';
   H+='<div style="margin-top:16px;background:var(--panel);border-left:4px solid var(--azul);border-radius:0 10px 10px 0;padding:13px 16px;font-size:12.5px;color:var(--ink-2);line-height:1.5"><b style="color:var(--ink)">Custo por categoria de despesa:</b> use os botões acima (Dentistas, Dental, Lab. Externo, Folha, Franqueadora, Mídia…) para comparar o custo de cada categoria entre unidades e faixas — base: despesa detalhada jan–jul/26 de <b>35 unidades</b> (média mensal no período selecionado). Produção (implantes/protocolos/endo/restaurações) das 7 praças MS + Montevidéu está na aba <b>Mix por R$ 100 mil</b>.</div>';
   box.innerHTML=H;
 }
