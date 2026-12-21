@@ -70,7 +70,7 @@
 
 
  <section class="tab" id="t-cal" hidden>
-   <span class="eyebrow" id="hm-eyebrow" style="display:block;margin-bottom:6px">Mapa de Calor · comparecimento, agendamento e faturamento por horário · rede jan–ago/2026 (acumulado)</span>
+   <span class="eyebrow" id="hm-eyebrow" style="display:block;margin-bottom:6px">Mapa de Calor · comparecimento, agendamento e faturamento por horário · rede jan–nov/2026 (acumulado)</span>
    <p style="font-size:13px;color:var(--ink2);margin:0 0 12px;line-height:1.55">Onde a agenda funciona — dia × hora. Escolha a praça e a métrica; a cor mostra o desempenho. No <b>Comparecimento</b>, o número menor embaixo é quantos foram <b>agendados</b> naquele horário.</p>
    <div class="hm-ctl">
      <div class="cg"><label>Praça</label><select id="hm-pr"></select></div>
@@ -1014,7 +1014,7 @@ document.getElementById("cA").value=unis[0];document.getElementById("cB").value=
     H+='<div class="vsgrp">Eficiência comercial</div><div class="vscards">';
     H+=card("Conversão (avaliação → fechou)",A.conv,O.conv,_pct0,true,"Fechamentos ÷ avaliações no período comum.");
     H+=card("Ticket médio",A.ticket,O.ticket,brl,true);
-    H+=card("Comparecimento (agendado → veio)",A.comp,O.comp,_pct0,true,"Do Mapa de Calor · Ageodonto jan–ago, Oral Unic jan–nov/2026.");
+    H+=card("Comparecimento (agendado → veio)",A.comp,O.comp,_pct0,true,"Do Mapa de Calor · Ageodonto jan–nov, Oral Unic jan–nov/2026.");
     H+='</div>';
     H+='<div class="vsgrp">Risco financeiro</div><div class="vscards">';
     H+=card("Faturamento em boleto",A.pctBol,O.pctBol,_pct,false,"% do faturamento bruto acumulado 2026 em boleto.");
@@ -1196,7 +1196,7 @@ function hmCompColor(p){return p<50?"#B23A2C":p<62?"#C6642E":p<72?"#C9A856":p<82
 function hmInten(n){n=Math.max(0,Math.min(1,n));return "rgba(46,107,143,"+(0.10+n*0.86).toFixed(2)+")";}
 function hmScale(n){n=Math.max(0,Math.min(1,n));if(n<0.2)return{c:"#B23A2C",l:true};if(n<0.4)return{c:"#C6642E",l:true};if(n<0.6)return{c:"#C9A856",l:false};if(n<0.8)return{c:"#4E9E6A",l:true};return{c:"#1E7B4B",l:true};}
 function heatDraw(){ if(!hmInited){hmInit();return;}
-  (function(){var e=document.getElementById("hm-eyebrow");if(!e)return;var isOU=!!(window.__AGO.HM_OU&&HM===window.__AGO.HM_OU);e.textContent=isOU?("Mapa de Calor · comparecimento, agendamento e faturamento por horário · rede Oral Unic ("+Object.keys(HM.pracas).length+" praças) · jan–nov/2026 (acumulado)"):"Mapa de Calor · comparecimento, agendamento e faturamento por horário · rede jan–ago/2026 (acumulado)";})();
+  (function(){var e=document.getElementById("hm-eyebrow");if(!e)return;var isOU=!!(window.__AGO.HM_OU&&HM===window.__AGO.HM_OU);e.textContent=isOU?("Mapa de Calor · comparecimento, agendamento e faturamento por horário · rede Oral Unic ("+Object.keys(HM.pracas).length+" praças) · jan–nov/2026 (acumulado)"):"Mapa de Calor · comparecimento, agendamento e faturamento por horário · rede jan–nov/2026 (acumulado)";})();
   const ds=hmData(),wd=HM.wd,hours=HM.hours; let max=0; const C={};
   wd.forEach((w,wi)=>hours.forEach(h=>{const c=ds[wi+"|"+h]; if(!c)return; const r=hmVal(c); C[wi+"|"+h]=r; if(r.v!=null&&r.v>max)max=r.v;}));
   let html='<div class="hm-cell hm-corner"></div>'+hours.map(h=>'<div class="hm-hd">'+h+'</div>').join("");
