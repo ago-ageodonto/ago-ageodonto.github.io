@@ -1199,23 +1199,30 @@ function heatDraw(){ if(!hmInited){hmInit();return;}
   (function(){var e=document.getElementById("hm-eyebrow");if(!e)return;var isOU=!!(window.__AGO.HM_OU&&HM===window.__AGO.HM_OU);e.textContent=isOU?("Mapa de Calor · comparecimento, agendamento e faturamento por horário · rede Oral Unic ("+Object.keys(HM.pracas).length+" praças) · jan–nov/2026 (acumulado)"):"Mapa de Calor · comparecimento, agendamento e faturamento por horário · rede jan–nov/2026 (acumulado)";})();
   const ds=hmData(),wd=HM.wd,hours=HM.hours; let max=0; const C={};
   wd.forEach((w,wi)=>hours.forEach(h=>{const c=ds[wi+"|"+h]; if(!c)return; const r=hmVal(c); C[wi+"|"+h]=r; if(r.v!=null&&r.v>max)max=r.v;}));
-  let html='<div class="hm-cell hm-corner"></div>'+hours.map(h=>'<div class="hm-hd">'+h+'</div>').join("");
+  const dayFat={}; let maxDayFat=0; wd.forEach((w,wi)=>{let s=0;hours.forEach(h=>{const c=ds[wi+"|"+h]; if(c)s+=c[2]||0;}); dayFat[wi]=s; if(s>maxDayFat)maxDayFat=s;});
+  const fmtR=function(v){return v>=1e6?"R$"+(v/1e6).toFixed(1).replace(".",",")+"M":v>=1000?"R$"+Math.round(v/1000)+"k":"R$"+Math.round(v);};
+  let html='<div class="hm-cell hm-corner"></div>'+hours.map(h=>'<div class="hm-hd">'+h+'</div>').join("")+'<div class="hm-hd hm-tothd">Fat/dia</div>';
   wd.forEach((w,wi)=>{html+='<div class="hm-wd">'+w+'</div>';hours.forEach(h=>{const r=C[wi+"|"+h];
     if(!r||r.v==null){html+='<div class="hm-cell hm-empty"></div>';return;}
     const norm=max?r.v/max:0; const sc=hmMetric==="comp"?null:hmScale(norm);
     const col=hmMetric==="comp"?hmCompColor(r.v):sc.c;
     const light=hmMetric==="comp"?r.v>=62:sc.l; const tc=light?"#fff":"var(--ink)";
-    var inner=r.disp; if(hmMetric==="comp"&&r.ag!=null){inner='<span class="hm-pct">'+r.disp+'</span><span class="hm-sub">'+r.ag+' ag.</span>';}html+='<div class="hm-cell" style="background:'+col+';color:'+tc+'" title="'+w+" "+h+'">'+inner+'</div>';});});
-  const g=document.getElementById("hm-grid"); g.innerHTML=html; g.style.gridTemplateColumns="44px repeat("+hours.length+",1fr)";
+    var inner=r.disp; if(hmMetric==="comp"&&r.ag!=null){inner='<span class="hm-pct">'+r.disp+'</span><span class="hm-sub">'+r.ag+' ag.</span>';}html+='<div class="hm-cell" style="background:'+col+';color:'+tc+'" title="'+w+" "+h+'">'+inner+'</div>';});
+    const df=dayFat[wi]||0; const dn=maxDayFat?df/maxDayFat:0; const dtc=dn>=0.45?"#1a1206":"var(--ink)";
+    html+='<div class="hm-cell hm-tot" style="background:rgba(233,194,90,'+(0.12+dn*0.80).toFixed(2)+');color:'+dtc+'" title="'+w+' · faturamento total do dia (soma de todas as horas)">'+(df>0?fmtR(df):"—")+'</div>';});
+  const g=document.getElementById("hm-grid"); g.innerHTML=html; g.style.gridTemplateColumns="44px repeat("+hours.length+",1fr) 64px";
   // legenda
   document.getElementById("hm-leg").innerHTML = hmMetric==="comp"
     ? '<span>Comparecimento</span><span class="sc"><i style="background:#B23A2C"></i><i style="background:#C6642E"></i><i style="background:#C9A856"></i><i style="background:#4E9E6A"></i><i style="background:#1E7B4B"></i></span><span>0% → 100%</span>'
     : '<span>'+(hmMetric==="agend"?"Agendados":hmMetric==="ticket"?"Ticket médio":"Faturamento")+'</span><span class="sc"><i style="background:#B23A2C"></i><i style="background:#C6642E"></i><i style="background:#C9A856"></i><i style="background:#4E9E6A"></i><i style="background:#1E7B4B"></i></span><span>baixo → alto</span>';
   // insight (comparecimento)
   const cells=[]; wd.forEach((w,wi)=>hours.forEach(h=>{const c=ds[wi+"|"+h]; if(c&&c[0]>=15)cells.push({w,h,ag:c[0],co:c[1],fa:c[2],cp:c[1]/c[0]*100});}));
+  let insHtml="";
   if(cells.length){const bc=cells.slice().sort((a,b)=>b.cp-a.cp)[0], wc=cells.slice().sort((a,b)=>a.cp-b.cp)[0], bf=cells.slice().sort((a,b)=>b.fa-a.fa)[0];
-    document.getElementById("hm-ins").innerHTML='Melhor comparecimento: <b>'+bc.w+" "+bc.h+'h ('+Math.round(bc.cp)+'%)</b>. Pior: <b>'+wc.w+" "+wc.h+'h ('+Math.round(wc.cp)+'%)</b>. Maior faturamento: <b>'+bf.w+" "+bf.h+'h (R$ '+Math.round(bf.fa/1000)+'k)</b>. <span style="color:var(--ink3)">(células com ≥15 agendados)</span>';
-  } else document.getElementById("hm-ins").innerHTML="";
+    insHtml='Melhor comparecimento: <b>'+bc.w+" "+bc.h+'h ('+Math.round(bc.cp)+'%)</b>. Pior: <b>'+wc.w+" "+wc.h+'h ('+Math.round(wc.cp)+'%)</b>. Maior faturamento (hora): <b>'+bf.w+" "+bf.h+'h (R$ '+Math.round(bf.fa/1000)+'k)</b>. <span style="color:var(--ink3)">(células com ≥15 agendados)</span>';}
+  const dayArr=wd.map((w,wi)=>({w,df:dayFat[wi]||0})).filter(d=>d.df>0).sort((a,b)=>b.df-a.df);
+  if(dayArr.length){const bd=dayArr[0],wl=dayArr[dayArr.length-1]; insHtml+=(insHtml?'<br>':'')+'<b>Dia que mais fatura:</b> '+bd.w+' ('+fmtR(bd.df)+'). <b>Menos:</b> '+wl.w+' ('+fmtR(wl.df)+'). <span style="color:var(--ink3)">(total do dia na coluna dourada Fat/dia)</span>';}
+  document.getElementById("hm-ins").innerHTML=insHtml;
 }
 function hmInit(){ hmInited=true;
   const sel=document.getElementById("hm-pr"); const names=Object.keys(HM.pracas).sort((a,b)=>a.localeCompare(b,"pt"));
@@ -1294,6 +1301,8 @@ try{heatDraw();}catch(e){}
 .hm-wd{font-size:11px;font-weight:800;color:var(--ink2);display:flex;align-items:center}
 .hm-corner{background:transparent}
 .hm-empty{background:var(--pn2);opacity:.5}
+.hm-tothd{color:var(--az);font-weight:900}
+.hm-tot{font-weight:900;font-size:10.5px;border:1px solid rgba(233,194,90,.40)}
 .hm-leg{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:11px;color:var(--ink2);font-weight:600;flex-wrap:wrap}
 .hm-leg .sc{display:flex;height:12px;width:150px;border-radius:3px;overflow:hidden}
 .hm-leg .sc i{flex:1}
